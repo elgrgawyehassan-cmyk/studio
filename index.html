@@ -1,0 +1,1681 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0A0A0B" />
+<title>استوديو — من صورة على السرير لصورة في استوديو</title>
+<meta name="description" content="صوّر القطعة على السرير، واختار الموديل، وطلع صور استوديو كاملة. أول صورة مجانًا وبدون تسجيل." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --bg:#0A0A0B;
+  --surface:#141417;
+  --surface-2:#1C1C21;
+  --line:#2A2A31;
+  --ink:#F4F4F2;
+  --muted:#9A9AA4;
+  --accent:#D6FF3F;
+  --accent-ink:#0A0A0B;
+  --danger:#FF6B5A;
+  --r:18px;
+  --pad:18px;
+  --max:520px;
+}
+
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{
+  background:var(--bg);
+  color:var(--ink);
+  font-family:"Tajawal",system-ui,"Segoe UI",Tahoma,sans-serif;
+  font-size:16px;
+  line-height:1.65;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+img{max-width:100%;display:block}
+button{font-family:inherit}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- bar ---------- */
+.bar{position:sticky;top:0;z-index:20;background:rgba(10,10,11,.86);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.bar-in{max-width:var(--max);margin:0 auto;padding:12px var(--pad);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:flex;align-items:center;gap:9px}
+.brand-name{font-weight:800;letter-spacing:.2px;font-size:19px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 14px rgba(214,255,63,.6)}
+.bar-right{display:flex;align-items:center;gap:8px}
+.free-badge{font-size:12px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);color:var(--accent);background:rgba(214,255,63,.07)}
+.icon-btn{width:36px;height:36px;border-radius:12px;background:var(--surface);color:var(--ink);border:1px solid var(--line);font-size:16px;line-height:1;cursor:pointer}
+.steps{max-width:var(--max);margin:0 auto;padding:0 var(--pad) 10px;display:flex;gap:6px}
+.step{height:3px;flex:1;border-radius:3px;background:var(--line);transition:background .25s}
+.step.is-on{background:var(--accent)}
+
+/* ---------- layout ---------- */
+.screen{display:none}
+.screen.is-on{display:block;animation:fade .22s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.wrap{max-width:var(--max);margin:0 auto;padding:22px var(--pad) 40px}
+.back{background:none;border:0;color:var(--muted);font-size:14px;padding:0 0 10px;cursor:pointer}
+.h2{font-size:26px;line-height:1.25;margin:0 0 8px;font-weight:800}
+.sub{margin:0 0 20px;color:var(--muted);font-size:14.5px}
+.hint{color:var(--muted);font-size:12.5px;margin:8px 0 0}
+.hint.center{text-align:center}
+.center{text-align:center}
+.eyebrow{color:var(--accent);font-size:12.5px;letter-spacing:1.5px;margin:6px 0 12px;font-weight:700}
+.hero-title{font-size:31px;line-height:1.28;margin:0 0 14px;font-weight:800;letter-spacing:-.3px}
+.lead{color:var(--muted);font-size:15px;margin:0 0 22px}
+.rule{border:0;border-top:1px solid var(--line);margin:22px 0}
+
+/* ---------- controls ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:13px 16px;font-size:15px;font-weight:700;cursor:pointer;transition:transform .12s ease,background .2s,border-color .2s}
+.btn:active{transform:scale(.985)}
+.btn-primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn-ghost{background:transparent;color:var(--ink)}
+.btn-lg{padding:16px 20px;font-size:16.5px;width:100%}
+.btn-block{width:100%;margin-top:18px}
+.btn[disabled]{opacity:.4;cursor:not-allowed}
+.btn-sm{padding:8px 11px;font-size:12.5px;border-radius:11px}
+.row-2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.hero-actions{display:grid;gap:10px;margin-bottom:18px}
+.chips{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:0 0 22px}
+.chips li{font-size:12.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:6px 11px}
+.chips-pick .pick{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:9px 13px;font-size:13.5px;cursor:pointer}
+.chips-pick .pick.is-on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.field{display:block;margin:0 0 20px}
+.field > span{display:block;font-size:13px;color:var(--muted);margin-bottom:9px}
+.field > span b{color:var(--ink)}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:5px}
+.seg-btn{background:none;border:0;color:var(--muted);padding:10px;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer}
+.seg-btn.is-on{background:var(--surface-2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+input[type=range]{width:100%;accent-color:var(--accent);height:26px}
+input[type=password],input[type=text]{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:13px;color:var(--ink);padding:13px;font-size:15px;font-family:inherit}
+input[type=text]{direction:ltr;text-align:left}
+input[type=password]{direction:ltr;text-align:left}
+.field > .range-legend{display:flex;justify-content:space-between;color:var(--muted);margin-top:-2px}
+.field > .range-legend small{font-size:11.5px}
+.swatches{display:flex;gap:10px;flex-wrap:wrap}
+.swatch-btn{width:40px;height:40px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0}
+.swatch-btn.is-on{border-color:var(--accent);box-shadow:0 0 0 3px rgba(214,255,63,.18)}
+
+/* ---------- hero strip ---------- */
+.hero-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:20px}
+.strip-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 10px;font-size:12px;color:var(--muted);text-align:center}
+.strip-card span{display:block;color:var(--accent);font-weight:800;font-size:15px;margin-bottom:2px}
+
+/* ---------- notice ---------- */
+.notice{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:12px 14px;font-size:13px;color:var(--muted)}
+.notice b{color:var(--ink)}
+.notice.warn{border-color:rgba(255,107,90,.4);background:rgba(255,107,90,.07)}
+
+/* ---------- capture ---------- */
+.shoot-frame{position:relative;aspect-ratio:4/3;border:1px dashed #3A3A44;border-radius:var(--r);background:linear-gradient(160deg,#141417,#101013);display:flex;align-items:center;justify-content:center;margin-bottom:14px;overflow:hidden}
+.shoot-hint{color:#5F5F6B;font-size:13px;margin:0;text-align:center;padding:0 20px}
+.corner{position:absolute;width:22px;height:22px;border:2px solid var(--accent);opacity:.75}
+.corner.tl{top:12px;left:12px;border-right:0;border-bottom:0;border-radius:6px 0 0 0}
+.corner.tr{top:12px;right:12px;border-left:0;border-bottom:0;border-radius:0 6px 0 0}
+.corner.bl{bottom:12px;left:12px;border-right:0;border-top:0;border-radius:0 0 0 6px}
+.corner.br{bottom:12px;right:12px;border-left:0;border-top:0;border-radius:0 0 6px 0}
+.cutout-panel{margin-top:18px;border-top:1px solid var(--line);padding-top:18px}
+.cutout-grid{display:grid;gap:14px}
+.cutout-box{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px}
+.cutout-box img{width:100%;aspect-ratio:1/1;object-fit:contain;background:
+  conic-gradient(#1A1A1E 0 25%,#202026 0 50%,#1A1A1E 0 75%,#202026 0) 0 0/22px 22px;border-radius:12px}
+.cutout-box figcaption{font-size:12px;color:var(--muted);text-align:center;margin-top:8px}
+.swatch-row{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.swatch{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:#222}
+.swatch-row small{display:block;color:var(--muted);font-size:12px}
+.swatch-row strong{font-size:14px}
+
+/* ---------- loader ---------- */
+.loader{margin:8px 0 18px}
+.loader-bar{height:4px;border-radius:4px;background:var(--surface-2);overflow:hidden}
+.loader-bar span{display:block;height:100%;width:35%;background:var(--accent);border-radius:4px;animation:slide 1.15s ease-in-out infinite}
+@keyframes slide{0%{transform:translateX(120%)}100%{transform:translateX(-260%)}}
+.loader p{font-size:13px;color:var(--muted);margin:9px 0 0}
+
+/* ---------- shots ---------- */
+.shots{display:grid;gap:14px}
+.shot{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.shot-head{display:flex;align-items:center;justify-content:space-between;padding:11px 13px;border-bottom:1px solid var(--line)}
+.shot-head strong{font-size:13.5px}
+.shot-head span{font-size:11.5px;color:var(--muted)}
+.shot-img{background:#0F0F11;display:block;width:100%}
+.shot-actions{display:flex;gap:7px;padding:11px 13px;flex-wrap:wrap}
+.dl-group{display:flex;gap:6px;flex-wrap:wrap}
+
+/* ---------- spin ---------- */
+.spin-stage{position:relative;border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:#0F0F11;margin-bottom:12px;touch-action:pan-y}
+.spin-stage img{width:100%;display:block;user-select:none;-webkit-user-drag:none}
+.spin-ticks{position:absolute;bottom:8px;left:0;right:0;display:flex;justify-content:center;gap:4px}
+.tick{width:5px;height:5px;border-radius:50%;background:#4A4A55}
+.tick.is-on{background:var(--accent)}
+.spin-meta{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:8px}
+
+/* ---------- compare ---------- */
+.compare{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.compare figure{margin:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.compare img{width:100%;aspect-ratio:3/4;object-fit:cover}
+.compare figcaption{font-size:12px;color:var(--muted);padding:8px 10px;text-align:center}
+
+/* ---------- facts / misc ---------- */
+.facts{display:grid;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:16px}
+.facts > div{display:flex;justify-content:space-between;padding:12px 14px;background:var(--surface);font-size:13.5px}
+.facts span{color:var(--muted)}
+.credit{text-align:center;color:#6A6A75;font-size:11.5px;margin:26px 0 0;letter-spacing:.3px}
+.toast{position:fixed;bottom:calc(20px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--surface-2);border:1px solid var(--line);color:var(--ink);padding:11px 16px;border-radius:12px;font-size:13.5px;z-index:60;max-width:90vw;text-align:center}
+
+@media (min-width:420px){
+  .cutout-grid{grid-template-columns:1fr 1fr;align-items:start}
+}
+@media (min-width:760px){
+  :root{--max:720px;--pad:26px}
+  .hero-title{font-size:40px}
+  .shots{grid-template-columns:1fr 1fr}
+  .hero-actions{grid-template-columns:1fr 1fr}
+  .hero-actions .btn-lg{width:auto}
+}
+
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="bar-in">
+    <div class="brand">
+      <span class="dot"></span>
+      <span class="brand-name">استوديو</span>
+    </div>
+    <div class="bar-right">
+      <span class="free-badge" id="freeBadge">أول صورة مجانًا</span>
+      <button class="icon-btn" id="btnSettings" type="button" aria-label="الإعدادات">⚙</button>
+    </div>
+  </div>
+  <div class="steps" id="steps" aria-hidden="true">
+    <span class="step" data-step="1"></span>
+    <span class="step" data-step="2"></span>
+    <span class="step" data-step="3"></span>
+    <span class="step" data-step="4"></span>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ============ 0. HERO ============ -->
+  <section class="screen is-on" data-screen="home">
+    <div class="wrap">
+      <p class="eyebrow">استوديو في جيبك</p>
+      <h1 class="hero-title">صوّر القطعة على السرير.<br />وطلّع موديل لابسها.</h1>
+      <p class="lead">من غير مصوّر، من غير موديل، من غير مكان. ترفع صورة القطعة، تختار الموديل، وتاخد صور استوديو جاهزة للمتجر وفيسبوك وإنستجرام.</p>
+
+      <div class="hero-actions">
+        <button class="btn btn-primary btn-lg" data-go="capture" type="button">ابدأ — أول صورة مجانًا</button>
+        <button class="btn btn-ghost" data-go="settings" type="button">إعدادات التشغيل</button>
+      </div>
+
+      <ul class="chips">
+        <li>بدون تسجيل</li>
+        <li>بالعربي</li>
+        <li>من الموبايل</li>
+        <li>دوران ٣٦٠°</li>
+      </ul>
+
+      <div class="hero-strip" id="heroStrip" aria-hidden="true">
+        <div class="strip-card"><span>١</span>صوّر القطعة</div>
+        <div class="strip-card"><span>٢</span>اختار الموديل</div>
+        <div class="strip-card"><span>٣</span>استلم الصور</div>
+      </div>
+
+      <div class="notice" id="modeNotice"></div>
+    </div>
+  </section>
+
+  <!-- ============ 1. CAPTURE ============ -->
+  <section class="screen" data-screen="capture">
+    <div class="wrap">
+      <button class="back" data-go="home" type="button">‹ رجوع</button>
+      <h2 class="h2">صوّر القطعة</h2>
+      <p class="sub">افرد القطعة على سطح فاتح، وصوّرها من فوق. كل ما الخلفية تبقى أهدى، القص يطلع أنضف.</p>
+
+      <div class="shoot-frame" id="shootFrame">
+        <div class="corner tl"></div><div class="corner tr"></div>
+        <div class="corner bl"></div><div class="corner br"></div>
+        <p class="shoot-hint">خلي القطعة جوّه الإطار وكاملة</p>
+      </div>
+
+      <input type="file" id="fileInput" accept="image/*" class="sr-only" />
+      <div class="row-2">
+        <button class="btn btn-primary" id="btnPick" type="button">صوّر / اختار صورة</button>
+        <button class="btn btn-ghost" id="btnDemo" type="button">جرّب بقطعة تجريبية</button>
+      </div>
+
+      <div class="cutout-panel" id="cutoutPanel" hidden>
+        <div class="cutout-grid">
+          <figure class="cutout-box">
+            <img id="cutoutImg" alt="القطعة بعد فصل الخلفية" />
+            <figcaption>القطعة بعد فصل الخلفية</figcaption>
+          </figure>
+          <div class="cutout-side">
+            <div class="swatch-row">
+              <span class="swatch" id="colorSwatch"></span>
+              <div>
+                <strong id="colorName">—</strong>
+                <small>لون القطعة المقروء</small>
+              </div>
+            </div>
+            <label class="field">
+              <span>حساسية فصل الخلفية <b id="tolVal">40</b></span>
+              <input type="range" id="tolRange" min="12" max="90" value="40" />
+            </label>
+            <p class="hint" id="cutHint">لو فضل جزء من الخلفية، قلّل الحساسية. لو القطعة اتقصّت، زوّدها.</p>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn btn-primary btn-block" data-go="model" id="btnToModel" type="button" disabled>التالي: الموديل</button>
+    </div>
+  </section>
+
+  <!-- ============ 2. MODEL ============ -->
+  <section class="screen" data-screen="model">
+    <div class="wrap">
+      <button class="back" data-go="capture" type="button">‹ رجوع</button>
+      <h2 class="h2">اختار الموديل</h2>
+      <p class="sub">الموديل بيلبس القطعة اللي بتعرضها. لو القطعة تيشيرت، بيلبس تيشيرت وشورت بسيط. لو القطعة ملابس داخلية، بيلبسها هي.</p>
+
+      <div class="field">
+        <span>الموديل</span>
+        <div class="seg" id="segGender">
+          <button class="seg-btn is-on" data-value="male" type="button">ولد</button>
+          <button class="seg-btn" data-value="female" type="button">بنت</button>
+        </div>
+      </div>
+
+      <label class="field">
+        <span>الطول <b id="heightVal">متوسط</b></span>
+        <input type="range" id="heightRange" min="0" max="2" step="1" value="1" />
+        <span class="range-legend"><small>قصير</small><small>متوسط</small><small>طويل</small></span>
+      </label>
+
+      <div class="field">
+        <span>لون البشرة</span>
+        <div class="swatches" id="skinRow"></div>
+      </div>
+
+      <div class="field">
+        <span>الشعر</span>
+        <div class="chips chips-pick" id="hairRow"></div>
+      </div>
+
+      <div class="field">
+        <span>الوضعية</span>
+        <div class="chips chips-pick" id="poseRow"></div>
+      </div>
+
+      <div class="field">
+        <span>الخلفية</span>
+        <div class="chips chips-pick" id="bgRow"></div>
+      </div>
+
+      <button class="btn btn-primary btn-block" data-go="result" id="btnGenerate" type="button">ولّد الصور</button>
+      <p class="hint center" id="genHint"></p>
+    </div>
+  </section>
+
+  <!-- ============ 3. RESULT ============ -->
+  <section class="screen" data-screen="result">
+    <div class="wrap">
+      <button class="back" data-go="model" type="button">‹ رجوع</button>
+      <h2 class="h2" id="resultTitle">الصور جاهزة</h2>
+      <p class="sub" id="resultSub">أربع لقطات من نفس القطعة. نزّل اللي يناسبك أو لف الموديل ٣٦٠°.</p>
+
+      <div class="loader" id="loader" hidden>
+        <div class="loader-bar"><span></span></div>
+        <p id="loaderText">بنجهّز اللقطات…</p>
+      </div>
+
+      <div class="shots" id="shots"></div>
+
+      <div class="row-2">
+        <button class="btn btn-primary" id="btnSpin" type="button">دوّر الموديل ٣٦٠°</button>
+        <button class="btn btn-ghost" data-go="capture" id="btnSwap" type="button">غيّر القطعة</button>
+      </div>
+      <div class="row-2">
+        <button class="btn btn-ghost" id="btnCompare" type="button">قارن بقطعة تانية</button>
+        <button class="btn btn-ghost" data-go="home" type="button">من الأول</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 4. SPIN ============ -->
+  <section class="screen" data-screen="spin">
+    <div class="wrap">
+      <button class="back" data-go="result" type="button">‹ رجوع للصور</button>
+      <h2 class="h2">لف الموديل ٣٦٠°</h2>
+      <p class="sub">اسحب بإيدك يمين وشمال، والموديل بيلف. أوقف على أي زاوية ونزّلها كصورة عادية.</p>
+
+      <div class="spin-stage">
+        <img id="spinImg" alt="الموديل من زاوية مختلفة" />
+        <div class="spin-ticks" id="spinTicks"></div>
+      </div>
+
+      <div class="spin-meta">
+        <span id="spinAngle">0°</span>
+        <span id="spinCount">١ / ١٢</span>
+      </div>
+
+      <input type="range" id="spinRange" min="0" max="11" value="0" />
+      <div class="row-2">
+        <button class="btn btn-primary" id="btnSaveAngle" type="button">نزّل الزاوية دي</button>
+        <button class="btn btn-ghost" id="btnSpinAll" type="button">نزّل كل الزوايا</button>
+      </div>
+      <p class="hint center" id="spinHint"></p>
+    </div>
+  </section>
+
+  <!-- ============ 5. COMPARE ============ -->
+  <section class="screen" data-screen="compare">
+    <div class="wrap">
+      <button class="back" data-go="result" type="button">‹ رجوع</button>
+      <h2 class="h2">قارن</h2>
+      <p class="sub">نفس الموديل، نفس الوضعية، قطعتين مختلفتين.</p>
+      <div class="compare" id="compareGrid"></div>
+      <button class="btn btn-ghost btn-block" data-go="capture" type="button">حمّل القطعة التانية</button>
+    </div>
+  </section>
+
+  <!-- ============ 6. SETTINGS ============ -->
+  <section class="screen" data-screen="settings">
+    <div class="wrap">
+      <button class="back" data-go="home" type="button">‹ رجوع</button>
+      <h2 class="h2">الإعدادات</h2>
+      <p class="sub">مكان المفتاح هنا، على جهازك بس. مفيش مفتاح بيتحفظ في الكود ولا بيتبعت لأي حد.</p>
+
+      <div class="field">
+        <span>وضع التوليد</span>
+        <div class="seg" id="segMode">
+          <button class="seg-btn" data-value="stub" type="button">تجريبي</button>
+          <button class="seg-btn" data-value="direct" type="button">Gemini مباشر</button>
+        </div>
+        <p class="hint" id="modeHint"></p>
+      </div>
+
+      <label class="field">
+        <span>مفتاح Gemini</span>
+        <input type="password" id="keyInput" placeholder="AIza…" autocomplete="off" spellcheck="false" />
+        <p class="hint">بيتحفظ في المتصفح بتاعك بس (localStorage). مش بيتبعت لأي سيرفر غير جوجل.</p>
+      </label>
+
+      <label class="field">
+        <span>الموديل</span>
+        <input type="text" id="modelInput" spellcheck="false" />
+      </label>
+
+      <div class="row-2">
+        <button class="btn btn-primary" id="btnSaveSettings" type="button">حفظ</button>
+        <button class="btn btn-ghost" id="btnTestKey" type="button">اختبر المفتاح</button>
+      </div>
+      <p class="hint" id="testOut"></p>
+
+      <hr class="rule" />
+      <div class="facts">
+        <div><span>الصور المجانية</span><b id="freeLeft">١</b></div>
+        <div><span>اللقطات لكل قطعة</span><b>٤ + ١٢ زاوية</b></div>
+        <div><span>مقاسات التنزيل</span><b>٤</b></div>
+      </div>
+      <button class="btn btn-ghost btn-block" id="btnReset" type="button">امسح بيانات الجهاز</button>
+      <p class="credit">Designed by Eng. Hassan Elgrgawye</p>
+    </div>
+  </section>
+
+</main>
+
+<div class="toast" id="toast" hidden></div>
+
+<script>
+/* config.js */
+/* استوديو — إعدادات التشغيل
+   كل القيم دي بتتغير من شاشة الإعدادات في الموقع، ومفيش أي مفتاح مكتوب هنا.
+   MODE: 'stub' = تجريبي محلي بدون مفتاح | 'direct' = Gemini من المتصفح بالمفتاح المحفوظ على الجهاز
+*/
+window.STUDIO = window.STUDIO || {};
+
+window.STUDIO.DEFAULTS = {
+  MODE: 'stub',
+  MODEL: 'gemini-3.1-flash-lite-image',
+  MODEL_FALLBACKS: ['gemini-3.1-flash-lite-image', 'gemini-2.5-flash-image', 'gemini-3.1-flash-image'],
+  API: 'https://generativelanguage.googleapis.com/v1beta/models/',
+  SHOTS: [
+    { id: 'full',   label: 'لقطة كاملة',  ratio: '3:4',  h: 1600, w: 1200, note: 'للمتجر' },
+    { id: 'half',   label: 'نص الجسم',    ratio: '4:5',  h: 1500, w: 1200, note: 'للكتالوج' },
+    { id: 'detail', label: 'تفصيلة',      ratio: '1:1',  h: 1200, w: 1200, note: 'للخياطة واللوجو' },
+    { id: 'reels',  label: 'طولية للريلز', ratio: '9:16', h: 1920, w: 1080, note: 'ستوري / ريلز' }
+  ],
+  SPIN_FRAMES: 12,
+  EXPORTS: [
+    { id: 'store', label: 'متجر',     w: 1200, h: 1600 },
+    { id: 'fb',    label: 'فيسبوك',   w: 1080, h: 1350 },
+    { id: 'ig',    label: 'إنستجرام', w: 1080, h: 1080 },
+    { id: 'story', label: 'ستوري',    w: 1080, h: 1920 }
+  ],
+  SKIN: [
+    { id: 'light',  label: 'فاتح',   hex: '#E8C4A8' },
+    { id: 'wheat',  label: 'قمحي',   hex: '#D2A177' },
+    { id: 'olive',  label: 'زيتوني', hex: '#B57F52' },
+    { id: 'tan',    label: 'أسمر',   hex: '#8D5A38' },
+    { id: 'deep',   label: 'غامق',   hex: '#5E3A24' }
+  ],
+  HAIR: [
+    { id: 'short', label: 'قصير' },
+    { id: 'fade',  label: 'قصّة نظيفة' },
+    { id: 'curly', label: 'كيرلي' },
+    { id: 'long',  label: 'طويل' },
+    { id: 'bun',   label: 'مرفوع' }
+  ],
+  POSE: [
+    { id: 'stand',  label: 'واقف طبيعي' },
+    { id: 'hands',  label: 'إيده في الجيب' },
+    { id: 'walk',   label: 'ماشي' },
+    { id: 'side',   label: 'نص جنب' }
+  ],
+  BACKDROP: [
+    { id: 'white', label: 'أبيض' },
+    { id: 'grey',  label: 'رمادي' },
+    { id: 'street',label: 'شارع' }
+  ]
+};
+
+window.STUDIO.store = {
+  get(key, fallback) {
+    try {
+      const raw = localStorage.getItem('studio:' + key);
+      return raw === null ? fallback : JSON.parse(raw);
+    } catch (e) { return fallback; }
+  },
+  set(key, value) {
+    try { localStorage.setItem('studio:' + key, JSON.stringify(value)); return true; }
+    catch (e) { return false; }
+  },
+  del(key) { try { localStorage.removeItem('studio:' + key); } catch (e) {} }
+};
+
+window.STUDIO.settings = function settings() {
+  const d = window.STUDIO.DEFAULTS;
+  return {
+    MODE: window.STUDIO.store.get('mode', d.MODE),
+    MODEL: window.STUDIO.store.get('model', d.MODEL),
+    KEY: window.STUDIO.store.get('key', ''),
+    FREE_LEFT: window.STUDIO.store.get('freeLeft', 1)
+  };
+};
+
+window.STUDIO.saveSettings = function saveSettings(patch) {
+  Object.keys(patch).forEach((k) => {
+    const map = { MODE: 'mode', MODEL: 'model', KEY: 'key', FREE_LEFT: 'freeLeft' };
+    window.STUDIO.store.set(map[k] || k, patch[k]);
+  });
+};
+
+</script>
+<script>
+/* bg.js */
+/* فصل الخلفية — بيشتغل جوّه المتصفح، بدون سيرفر وبدون أي مفتاح.
+   الطريقة: بناخد لون الخلفية من حدود الصورة، وبنمشي من الحدود جوّه (flood fill)
+   ونشيل كل بكسل قريب من لون الخلفية، وبعدين بننعّم الحواف. */
+window.STUDIO = window.STUDIO || {};
+
+window.STUDIO.bg = (function () {
+  const MAX_SIDE = 1400;
+
+  function loadImage(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('الصورة مش مقروءة')); };
+      img.src = url;
+    });
+  }
+
+  function toCanvas(img, maxSide) {
+    const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+    const w = Math.max(1, Math.round(img.width * scale));
+    const h = Math.max(1, Math.round(img.height * scale));
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, w, h);
+    return c;
+  }
+
+  function dist(a, b) {
+    const dr = a[0] - b[0], dg = a[1] - b[1], db = a[2] - b[2];
+    return Math.sqrt(dr * dr * 0.35 + dg * dg * 0.5 + db * db * 0.15);
+  }
+
+  /* لون الخلفية: متوسط عيّنات من الحدود، مع تجاهل البكسلات الشاذة */
+  function borderColor(data, w, h) {
+    const samples = [];
+    const stepX = Math.max(1, Math.floor(w / 40));
+    const stepY = Math.max(1, Math.floor(h / 40));
+    const push = (x, y) => {
+      const i = (y * w + x) * 4;
+      samples.push([data[i], data[i + 1], data[i + 2]]);
+    };
+    for (let x = 0; x < w; x += stepX) { push(x, 0); push(x, h - 1); }
+    for (let y = 0; y < h; y += stepY) { push(0, y); push(w - 1, y); }
+    const med = (arr) => arr.slice().sort((a, b) => a - b)[Math.floor(arr.length / 2)];
+    return [med(samples.map(s => s[0])), med(samples.map(s => s[1])), med(samples.map(s => s[2]))];
+  }
+
+  /* قص الخلفية: بيرجع canvas شفاف مقصوص على القطعة */
+  function removeBackground(canvas, tolerance) {
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const { width: w, height: h } = canvas;
+    const img = ctx.getImageData(0, 0, w, h);
+    const d = img.data;
+    const bg = borderColor(d, w, h);
+    const tol = tolerance;
+
+    const visited = new Uint8Array(w * h);
+    const queue = new Int32Array(w * h);
+    let qh = 0, qt = 0;
+
+    const seed = (x, y) => {
+      const p = y * w + x;
+      if (visited[p]) return;
+      const i = p * 4;
+      if (dist([d[i], d[i + 1], d[i + 2]], bg) <= tol) { visited[p] = 1; queue[qt++] = p; }
+    };
+    for (let x = 0; x < w; x++) { seed(x, 0); seed(x, h - 1); }
+    for (let y = 0; y < h; y++) { seed(0, y); seed(w - 1, y); }
+
+    while (qh < qt) {
+      const p = queue[qh++];
+      const x = p % w, y = (p - x) / w;
+      const neighbours = [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, y > 0 ? p - w : -1, y < h - 1 ? p + w : -1];
+      for (let k = 0; k < 4; k++) {
+        const np = neighbours[k];
+        if (np < 0 || visited[np]) continue;
+        const i = np * 4;
+        if (dist([d[i], d[i + 1], d[i + 2]], bg) <= tol) { visited[np] = 1; queue[qt++] = np; }
+      }
+    }
+
+    /* alpha من الـ mask + تنعيم بسيط */
+    const alpha = new Uint8ClampedArray(w * h);
+    for (let p = 0; p < w * h; p++) alpha[p] = visited[p] ? 0 : 255;
+    const smooth = new Uint8ClampedArray(alpha);
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        const p = y * w + x;
+        const sum = alpha[p] * 4 + alpha[p - 1] + alpha[p + 1] + alpha[p - w] + alpha[p + w];
+        smooth[p] = sum / 8;
+      }
+    }
+    for (let p = 0; p < w * h; p++) {
+      d[p * 4 + 3] = smooth[p];
+    }
+    ctx.putImageData(img, 0, 0);
+
+    return { canvas, bg };
+  }
+
+  /* يقصّ على أطراف القطعة الفعلية */
+  function trim(canvas, alphaThreshold) {
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const { width: w, height: h } = canvas;
+    const d = ctx.getImageData(0, 0, w, h).data;
+    const th = alphaThreshold || 12;
+    let minX = w, minY = h, maxX = -1, maxY = -1;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (d[(y * w + x) * 4 + 3] > th) {
+          if (x < minX) minX = x; if (x > maxX) maxX = x;
+          if (y < minY) minY = y; if (y > maxY) maxY = y;
+        }
+      }
+    }
+    if (maxX < 0) return canvas;
+    const pad = Math.round(Math.min(w, h) * 0.01);
+    minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad);
+    maxX = Math.min(w - 1, maxX + pad); maxY = Math.min(h - 1, maxY + pad);
+    const out = document.createElement('canvas');
+    out.width = maxX - minX + 1; out.height = maxY - minY + 1;
+    out.getContext('2d').drawImage(canvas, minX, minY, out.width, out.height, 0, 0, out.width, out.height);
+    return out;
+  }
+
+  /* اللون الغالب على القطعة نفسها (وسط الصورة، بدون الحواف الشفافة) */
+  function dominantColor(canvas) {
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const { width: w, height: h } = canvas;
+    const d = ctx.getImageData(0, 0, w, h).data;
+    const buckets = new Map();
+    for (let y = Math.floor(h * 0.15); y < h * 0.85; y += 3) {
+      for (let x = Math.floor(w * 0.15); x < w * 0.85; x += 3) {
+        const i = (y * w + x) * 4;
+        if (d[i + 3] < 200) continue;
+        const key = [Math.round(d[i] / 24), Math.round(d[i + 1] / 24), Math.round(d[i + 2] / 24)].join(',');
+        const b = buckets.get(key) || { n: 0, r: 0, g: 0, bl: 0 };
+        b.n++; b.r += d[i]; b.g += d[i + 1]; b.bl += d[i + 2];
+        buckets.set(key, b);
+      }
+    }
+    let best = null;
+    buckets.forEach((b) => { if (!best || b.n > best.n) best = b; });
+    if (!best) return { hex: '#222222', rgb: [34, 34, 34] };
+    const rgb = [Math.round(best.r / best.n), Math.round(best.g / best.n), Math.round(best.bl / best.n)];
+    return { hex: '#' + rgb.map(v => v.toString(16).padStart(2, '0')).join(''), rgb };
+  }
+
+  function nameColor(rgb) {
+    const [r, g, b] = rgb;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b);
+    const sat = max === 0 ? 0 : (max - min) / max;
+    const light = (max + min) / 2 / 255;
+    if (sat < 0.12) {
+      if (light < 0.18) return 'أسود';
+      if (light < 0.45) return 'رمادي غامق';
+      if (light < 0.75) return 'رمادي';
+      return 'أبيض / أوف وايت';
+    }
+    if (r > g && g >= b && light < 0.35) return 'بني';
+    if (r > 180 && g > 140 && b < 120) return 'بيج';
+    if (r > g && b > g) return 'بنفسجي / وردي';
+    if (b > r && b > g) return 'أزرق';
+    if (g > r && g > b) return 'أخضر / زيتوني';
+    if (r > g && g > b) return 'بني محروق / كراميل';
+    return 'لون مختلط';
+  }
+
+  async function process(file, tolerance) {
+    const img = await loadImage(file);
+    const base = toCanvas(img, MAX_SIDE);
+    const res = removeBackground(base, tolerance);
+    const cut = trim(res.canvas);
+    const color = dominantColor(cut);
+    return {
+      canvas: cut,
+      dataUrl: cut.toDataURL('image/png'),
+      bg: res.bg,
+      color,
+      colorName: nameColor(color.rgb),
+      width: cut.width,
+      height: cut.height
+    };
+  }
+
+  return { process, loadImage, toCanvas, trim, dominantColor, nameColor };
+})();
+
+</script>
+<script>
+/* compose.js */
+/* التركيب التجريبي (stub) — بيرسم لقطة استوديو من القطعة المقصوصة على مانيكان،
+   عشان الفلو كله يبقى قابل للتجربة من غير مفتاح. ده مش توليد ذكاء اصطناعي:
+   تركيب محلي وعليه علامة "معاينة" عشان محدش يفتكره صورة نهائية. */
+window.STUDIO = window.STUDIO || {};
+
+window.STUDIO.compose = (function () {
+  const D = window.STUDIO.DEFAULTS;
+
+  function shade(hex, amount) {
+    const n = parseInt(hex.slice(1), 16);
+    const r = Math.min(255, Math.max(0, ((n >> 16) & 255) + amount));
+    const g = Math.min(255, Math.max(0, ((n >> 8) & 255) + amount));
+    const b = Math.min(255, Math.max(0, (n & 255) + amount));
+    return 'rgb(' + r + ',' + g + ',' + b + ')';
+  }
+
+  function mix(hex, grey, t) {
+    const n = parseInt(hex.slice(1), 16);
+    const r = ((n >> 16) & 255) * (1 - t) + grey * t;
+    const g = ((n >> 8) & 255) * (1 - t) + grey * t;
+    const b = (n & 255) * (1 - t) + grey * t;
+    return 'rgb(' + Math.round(r) + ',' + Math.round(g) + ',' + Math.round(b) + ')';
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    const rr = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.lineTo(x + w - rr, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
+    ctx.lineTo(x + w, y + h - rr);
+    ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
+    ctx.lineTo(x + rr, y + h);
+    ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
+    ctx.lineTo(x, y + rr);
+    ctx.quadraticCurveTo(x, y, x + rr, y);
+    ctx.closePath();
+  }
+
+  function drawBackdrop(ctx, w, h, backdrop) {
+    if (backdrop === 'street') {
+      const sky = ctx.createLinearGradient(0, 0, 0, h * 0.62);
+      sky.addColorStop(0, '#A9B1B6');
+      sky.addColorStop(1, '#DCDED9');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h * 0.62);
+      ctx.globalAlpha = 0.18;
+      for (let i = 0; i < 8; i++) {
+        const bw = w * (0.09 + (i % 3) * 0.05);
+        const bh = h * (0.16 + ((i * 37) % 38) / 100);
+        ctx.fillStyle = i % 2 ? '#6E757C' : '#828A90';
+        ctx.fillRect((i * w) / 8 - bw * 0.25, h * 0.62 - bh, bw, bh);
+      }
+      ctx.globalAlpha = 1;
+      const ground = ctx.createLinearGradient(0, h * 0.62, 0, h);
+      ground.addColorStop(0, '#93938F');
+      ground.addColorStop(1, '#5C5C5A');
+      ctx.fillStyle = ground;
+      ctx.fillRect(0, h * 0.62, w, h * 0.38);
+      return;
+    }
+    const base = backdrop === 'grey' ? ['#A6A6AC', '#6E6E77'] : ['#FAFAF7', '#DFDFDA'];
+    const g = ctx.createRadialGradient(w * 0.42, h * 0.3, w * 0.04, w * 0.5, h * 0.5, Math.max(w, h) * 0.8);
+    g.addColorStop(0, base[0]);
+    g.addColorStop(1, base[1]);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  /* ---------- المانيكان ---------- */
+  function poseParams(pose) {
+    if (pose === 'hands') return { armAngle: 6, handLift: 0.42, legSpread: 0.012, turn: 0 };
+    if (pose === 'walk') return { armAngle: 12, handLift: 0.1, legSpread: 0.045, turn: 0 };
+    if (pose === 'side') return { armAngle: 8, handLift: 0.1, legSpread: 0.012, turn: 0.8 };
+    return { armAngle: 10, handLift: 0.05, legSpread: 0.016, turn: 0 };
+  }
+
+  function drawMannequin(ctx, w, h, opts) {
+    const pose = poseParams(opts.pose);
+    const heightK = [0.94, 1, 1.05][opts.heightFactor === undefined ? 1 : opts.heightFactor] || 1;
+    const skin = opts.skinHex || '#D2A177';
+    const bodyColor = mix(skin, 176, 0.72);
+    const darkColor = mix(skin, 128, 0.78);
+
+    const cx = w / 2;
+    const footY = h * 0.9;
+    const k = heightK;
+
+    /* هندسة أساسية */
+    const headR = w * 0.049;
+    const headCy = h * 0.115;
+    const shoulderY = headCy + headR * 2.25;
+    const shoulderW = w * 0.112;
+    const hipY = h * 0.535;
+    const torsoH = hipY - shoulderY;
+    const kneeY = h * 0.715;
+    const ankleY = h * 0.875;
+
+    const geo = { cx, shoulderY, shoulderW, hipY, torsoH, headR, headCy, ankleY, kneeY };
+
+    /* ظل على الأرض */
+    const shadow = ctx.createRadialGradient(cx, footY, w * 0.02, cx, footY, w * 0.33);
+    shadow.addColorStop(0, 'rgba(0,0,0,0.30)');
+    shadow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = shadow;
+    ctx.beginPath();
+    ctx.ellipse(cx, footY, w * 0.31, h * 0.042, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    /* المانيكان على كانفس منفصل عشان الإضاءة تتطبق عليه لوحده */
+    const tmp = document.createElement('canvas');
+    tmp.width = w; tmp.height = h;
+    const t = tmp.getContext('2d');
+
+    t.save();
+    /* تحجيم الطول والالتفاف */
+    t.translate(cx, footY);
+    t.scale(k * (1 - pose.turn * 0.22), k);
+    t.translate(-cx, -footY);
+
+    t.fillStyle = bodyColor;
+
+    /* رقبة */
+    roundRect(t, cx - w * 0.021, headCy + headR * 0.85, w * 0.042, headR * 1.35, w * 0.012);
+    t.fill();
+
+    /* رأس */
+    t.beginPath();
+    t.ellipse(cx, headCy, headR * 0.92, headR * 1.06, 0, 0, Math.PI * 2);
+    t.fill();
+
+    /* رأس المانيكان أملس بدون شعر — الشكل يبقى واضح إنه مانيكان عرض */
+    t.fillStyle = darkColor;
+    t.beginPath();
+    t.ellipse(cx, headCy - headR * 0.55, headR * 0.72, headR * 0.42, 0, Math.PI, Math.PI * 2);
+    t.fill();
+
+    /* جسم: أكتاف مسحوبة لتحت بخط منحني */
+    t.fillStyle = bodyColor;
+    t.beginPath();
+    t.moveTo(cx - shoulderW, shoulderY + torsoH * 0.06);
+    t.quadraticCurveTo(cx - shoulderW * 1.04, shoulderY, cx - shoulderW * 0.62, shoulderY - torsoH * 0.015);
+    t.quadraticCurveTo(cx, shoulderY - torsoH * 0.045, cx + shoulderW * 0.62, shoulderY - torsoH * 0.015);
+    t.quadraticCurveTo(cx + shoulderW * 1.04, shoulderY, cx + shoulderW, shoulderY + torsoH * 0.06);
+    t.quadraticCurveTo(cx + shoulderW * 0.92, hipY - torsoH * 0.18, cx + shoulderW * 0.74, hipY);
+    t.lineTo(cx - shoulderW * 0.74, hipY);
+    t.quadraticCurveTo(cx - shoulderW * 0.92, hipY - torsoH * 0.18, cx - shoulderW, shoulderY + torsoH * 0.06);
+    t.closePath();
+    t.fill();
+
+    /* حوض */
+    roundRect(t, cx - shoulderW * 0.8, hipY - torsoH * 0.06, shoulderW * 1.6, torsoH * 0.2, w * 0.03);
+    t.fill();
+
+    /* رجلين */
+    const legW = w * 0.058;
+    const gap = w * (0.028 + pose.legSpread);
+    [-1, 1].forEach((dir) => {
+      const topX = cx + dir * (gap / 2 + legW * 0.5);
+      t.beginPath();
+      t.moveTo(topX - legW * 0.52, hipY - torsoH * 0.02);
+      t.quadraticCurveTo(topX - legW * 0.5, kneeY, topX - legW * 0.4, ankleY);
+      t.lineTo(topX + legW * 0.4, ankleY);
+      t.quadraticCurveTo(topX + legW * 0.5, kneeY, topX + legW * 0.52, hipY - torsoH * 0.02);
+      t.closePath();
+      t.fill();
+      /* قدم */
+      t.fillStyle = darkColor;
+      roundRect(t, topX - legW * 0.42, ankleY - h * 0.004, legW * 0.9, h * 0.022, h * 0.01);
+      t.fill();
+      t.fillStyle = bodyColor;
+    });
+
+    /* ذراعين: من الكتف لتحت بزاوية بسيطة، ومش مستقيمين زي T */
+    const armW = w * 0.049;
+    [-1, 1].forEach((dir) => {
+      const sx = cx + dir * shoulderW * 0.93;
+      const sy = shoulderY + torsoH * 0.02;
+      const a = (pose.armAngle * Math.PI) / 180;
+      const len = torsoH * (1 - pose.handLift * 0.5) + h * 0.1;
+      const ex = sx + dir * Math.sin(a) * len * 0.55;
+      const ey = sy + Math.cos(a) * len;
+      t.save();
+      t.translate(sx, sy);
+      t.rotate(Math.atan2(ey - sy, ex - sx) - Math.PI / 2);
+      roundRect(t, -armW / 2, 0, armW, Math.hypot(ex - sx, ey - sy), armW * 0.5);
+      t.fill();
+      t.restore();
+      /* كف */
+      t.save();
+      t.translate(ex, ey + armW * 0.3);
+      t.rotate(Math.atan2(ey - sy, ex - sx) - Math.PI / 2);
+      t.beginPath();
+      t.ellipse(0, armW * 0.35, armW * 0.4, armW * 0.55, 0, 0, Math.PI * 2);
+      t.fill();
+      t.restore();
+    });
+
+    t.restore();
+
+    /* إضاءة استوديو على المانيكان */
+    t.globalCompositeOperation = 'source-atop';
+    const light = t.createLinearGradient(w * 0.15, 0, w * 0.95, h * 0.8);
+    light.addColorStop(0, 'rgba(255,255,255,0.30)');
+    light.addColorStop(0.45, 'rgba(255,255,255,0.02)');
+    light.addColorStop(1, 'rgba(0,0,0,0.22)');
+    t.fillStyle = light;
+    t.fillRect(0, 0, w, h);
+    t.globalCompositeOperation = 'source-over';
+
+    ctx.drawImage(tmp, 0, 0);
+    return geo;
+  }
+
+  /* ---------- القطعة ---------- */
+  function garmentBox(geo, cutout, w, h, angleDeg) {
+    const a = ((angleDeg || 0) * Math.PI) / 180;
+    const squeeze = 0.4 + 0.6 * Math.abs(Math.cos(a));
+    const ratio = cutout.height / cutout.width;
+    const isBottom = ratio > 1.25;
+    let targetH, topY, maxW;
+    if (isBottom) {
+      targetH = (geo.ankleY - geo.hipY) * 1.0;
+      topY = geo.hipY - geo.torsoH * 0.07;
+      maxW = geo.shoulderW * 2.5;
+    } else {
+      topY = geo.shoulderY - geo.torsoH * 0.05;
+      targetH = (geo.hipY + geo.torsoH * 0.2) - topY;
+      maxW = geo.shoulderW * 2.85;
+    }
+    let targetW = targetH * (cutout.width / cutout.height) * squeeze;
+    if (targetW > maxW) {
+      targetW = maxW;
+      targetH = targetW * (cutout.height / cutout.width) / squeeze;
+    }
+    const x = geo.cx - targetW / 2 + Math.sin(a) * geo.shoulderW * 0.5;
+    return { x, y: topY, w: targetW, h: targetH, isBottom };
+  }
+
+  function drawGarment(ctx, geo, cutout, w, h, angleDeg) {
+    if (!cutout) return null;
+    const box = garmentBox(geo, cutout, w, h, angleDeg);
+
+    /* ظل ناعم */
+    ctx.save();
+    ctx.globalAlpha = 0.3;
+    ctx.filter = 'blur(16px)';
+    ctx.drawImage(cutout, box.x + w * 0.006, box.y + h * 0.008, box.w, box.h);
+    ctx.filter = 'none';
+    ctx.globalAlpha = 1;
+    ctx.drawImage(cutout, box.x, box.y, box.w, box.h);
+
+    if (angleDeg) {
+      const a = (angleDeg * Math.PI) / 180;
+      const g = ctx.createLinearGradient(box.x, 0, box.x + box.w, 0);
+      const fromLeft = Math.cos(a) >= 0;
+      g.addColorStop(fromLeft ? 0 : 1, 'rgba(0,0,0,0)');
+      g.addColorStop(fromLeft ? 1 : 0, 'rgba(0,0,0,0.38)');
+      ctx.globalCompositeOperation = 'source-atop';
+      ctx.fillStyle = g;
+      ctx.fillRect(box.x, box.y, box.w, box.h);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    ctx.restore();
+    return box;
+  }
+
+  function watermark(ctx, w, h, text) {
+    ctx.save();
+    ctx.translate(w / 2, h * 0.88);
+    ctx.rotate(-Math.PI / 10);
+    ctx.globalAlpha = 0.45;
+    ctx.fillStyle = 'rgba(20,20,20,0.65)';
+    ctx.font = '700 ' + Math.round(w * 0.045) + 'px Tajawal, system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(text, 0, 0);
+    ctx.restore();
+  }
+
+  function grain(ctx, w, h) {
+    ctx.save();
+    ctx.globalAlpha = 0.045;
+    for (let i = 0; i < 900; i++) {
+      ctx.fillStyle = i % 2 ? '#fff' : '#000';
+      ctx.fillRect(Math.random() * w, Math.random() * h, 1.4, 1.4);
+    }
+    ctx.restore();
+  }
+
+  function render(opts) {
+    const shot = opts.shot;
+    const c = document.createElement('canvas');
+    c.width = shot.w; c.height = shot.h;
+    const ctx = c.getContext('2d');
+    const w = c.width, h = c.height;
+
+    drawBackdrop(ctx, w, h, opts.backdrop);
+    const geo = drawMannequin(ctx, w, h, opts.model);
+    const box = drawGarment(ctx, geo, opts.cutout, w, h, opts.angle || 0);
+
+    if (shot.id === 'detail' && box) {
+      const zoom = document.createElement('canvas');
+      zoom.width = w; zoom.height = h;
+      const z = zoom.getContext('2d');
+      const srcW = Math.min(w, box.w * 1.5);
+      const srcH = srcW * (h / w);
+      const sx = box.x + box.w / 2 - srcW / 2;
+      const sy = Math.max(0, box.y - srcH * 0.12);
+      z.drawImage(c, sx, sy, srcW, srcH, 0, 0, w, h);
+      ctx.drawImage(zoom, 0, 0);
+    }
+
+    grain(ctx, w, h);
+    if (opts.watermark !== false) watermark(ctx, w, h, 'معاينة');
+    return c;
+  }
+
+  function spinFrames(opts) {
+    const n = D.SPIN_FRAMES;
+    const out = [];
+    for (let i = 0; i < n; i++) out.push(render(Object.assign({}, opts, { angle: (i * 360) / n })));
+    return out;
+  }
+
+  return { render, spinFrames };
+})();
+
+</script>
+<script>
+/* generate.js */
+/* التوليد: بيبني البرومبت من اختيارات البياع، وبيشتغل بوضعين:
+   stub   = تركيب محلي في المتصفح (من غير مفتاح)
+   direct = Gemini API من المتصفح بمفتاح محفوظ على الجهاز بس
+   نفس الواجهة في الحالتين، عشان تبديل الوضع ما يغيّرش أي حاجة في الشاشات. */
+window.STUDIO = window.STUDIO || {};
+
+window.STUDIO.gen = (function () {
+  const D = window.STUDIO.DEFAULTS;
+
+  const GENDER = { male: 'a male model', female: 'a female model' };
+  const HEIGHT = { 0: 'short stature', 1: 'average height', 2: 'tall' };
+  const HAIR = {
+    short: 'short cropped hair', fade: 'a clean short fade', curly: 'curly hair',
+    long: 'long hair', bun: 'hair tied up in a bun'
+  };
+  const POSE = {
+    stand: 'standing naturally, relaxed, arms slightly away from the body',
+    hands: 'standing with both hands in the trouser pockets',
+    walk: 'mid-stride walking pose, one leg forward',
+    side: 'standing in a three-quarter turn'
+  };
+  const BACKDROP = {
+    white: 'a seamless off-white studio backdrop, soft even studio lighting, gentle floor shadow',
+    grey: 'a seamless mid-grey studio backdrop, soft directional studio lighting from the left',
+    street: 'an ordinary Egyptian city street at midday, shallow depth of field with the background softly blurred'
+  };
+  const SHOT = {
+    full: 'Full body shot, head to shoes, the whole outfit visible, vertical 3:4 framing.',
+    half: 'Half body shot from the waist up, vertical 4:5 framing.',
+    detail: 'Extreme close-up detail shot of the garment waistband, front fly and stitching, square 1:1 framing.',
+    reels: 'Full body shot with generous headroom and space at the bottom for captions, vertical 9:16 framing.'
+  };
+
+  function garmentRules() {
+    return [
+      'The attached image is the exact garment the model must wear. It is the authoritative reference.',
+      'Keep its real colour, fabric texture, cut, seams, stitching, hardware and any logo exactly as photographed. Do not redesign it, do not add or remove details, do not change the colour.',
+      'The model wears this garment as the main visible piece.',
+      'If the garment leaves parts of the body uncovered, add a plain neutral base layer (a plain white or beige t-shirt and plain shorts) so the model is always dressed.',
+      'Never show nudity, never imply nudity, never show underwear that is not the product itself.',
+      'No extra clothing items, no accessories, no text, no watermark, no added logos.'
+    ].join(' ');
+  }
+
+  function modelLine(m) {
+    const parts = [GENDER[m.gender] || GENDER.male, HEIGHT[String(m.height)] || HEIGHT[1], HAIR[m.hair] || HAIR.short, POSE[m.pose] || POSE.stand];
+    const skin = (D.SKIN.find(s => s.id === m.skin) || D.SKIN[1]).label;
+    return 'The model: ' + parts.join(', ') + ', ' + skin + ' skin tone, adult, professional catalogue model.';
+  }
+
+  function skinHex(id) {
+    const s = D.SKIN.find((x) => x.id === id) || D.SKIN[1];
+    return s.hex;
+  }
+
+  function renderModel(m) {
+    return Object.assign({}, m, { skinHex: skinHex(m.skin) });
+  }
+
+  function prompt(opts) {
+    return [
+      'Create a photorealistic e-commerce campaign photograph.',
+      garmentRules(),
+      modelLine(opts.model),
+      SHOT[opts.shot.id] || SHOT.full,
+      BACKDROP[opts.backdrop] || BACKDROP.white,
+      'Shot on an 85mm lens at f/4, soft professional lighting, real skin and fabric texture, sharp focus on the garment. It must look like a real photograph, not an illustration and not a recoloured flat image.'
+    ].join(' ');
+  }
+
+  function spinPrompt(opts, angle) {
+    const label = angle === 0 ? 'front view' : angle + ' degrees around the model';
+    return [
+      'Keep the same model, the same garment, the same lighting and the same background as the reference photograph.',
+      'Turn the camera around the model to show the ' + label + ' of the same standing pose.',
+      'The garment must stay identical: same colour, fabric, cut, seams and logo placement. Do not change the model or the outfit.',
+      'Photorealistic, sharp focus, no text, no watermark, no nudity.'
+    ].join(' ');
+  }
+
+  /* ---------- Gemini ---------- */
+  function endpoint(model) {
+    return D.API + encodeURIComponent(model) + ':generateContent';
+  }
+
+  function canvasToBase64(canvas) {
+    const dataUrl = canvas.toDataURL('image/png');
+    return dataUrl.split(',')[1];
+  }
+
+  async function callGemini(model, key, text, refCanvases) {
+    const parts = [{ text }];
+    (refCanvases || []).forEach((c) => {
+      parts.push({ inline_data: { mime_type: 'image/png', data: canvasToBase64(c) } });
+    });
+    const body = {
+      contents: [{ role: 'user', parts }],
+      generationConfig: { responseModalities: ['IMAGE'], temperature: 0.7 }
+    };
+    const res = await fetch(endpoint(model) + '?key=' + encodeURIComponent(key), {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const msg = (json && json.error && json.error.message) || ('HTTP ' + res.status);
+      const err = new Error(msg);
+      err.status = res.status;
+      throw err;
+    }
+    const cands = (json.candidates || []);
+    for (const c of cands) {
+      const ps = (c.content && c.content.parts) || [];
+      for (const p of ps) {
+        const inline = p.inlineData || p.inline_data;
+        if (inline && inline.data) return inline.data;
+      }
+    }
+    const blocked = json.promptFeedback && json.promptFeedback.blockReason;
+    throw new Error(blocked ? ('الطلب اترفض: ' + blocked) : 'مفيش صورة رجعت من الموديل');
+  }
+
+  function base64ToCanvas(b64, mime) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = img.naturalWidth; c.height = img.naturalHeight;
+        c.getContext('2d').drawImage(img, 0, 0);
+        resolve(c);
+      };
+      img.onerror = () => reject(new Error('الصورة الراجعة مش مقروءة'));
+      img.src = 'data:' + (mime || 'image/png') + ';base64,' + b64;
+    });
+  }
+
+  async function withFallback(key, model, fn) {
+    const chain = [model].concat(D.MODEL_FALLBACKS.filter(m => m !== model));
+    let lastErr;
+    for (const m of chain) {
+      try { return await fn(m); }
+      catch (e) {
+        lastErr = e;
+        const retryable = e.status === 404 || e.status === 400;
+        if (!retryable) throw e;
+      }
+    }
+    throw lastErr;
+  }
+
+  async function testKey(key, model) {
+    const res = await fetch(D.API.replace(/\/models\/$/, '/models') + '?key=' + encodeURIComponent(key) + '&pageSize=1');
+    if (!res.ok) {
+      const j = await res.json().catch(() => ({}));
+      throw new Error((j.error && j.error.message) || ('HTTP ' + res.status));
+    }
+    const j = await res.json();
+    const names = (j.models || []).map(m => m.name).slice(0, 3);
+    return { ok: true, models: names };
+  }
+
+  /* ---------- الواجهة اللي الشاشات بتستخدمها ---------- */
+  async function generateSet(opts) {
+    const s = window.STUDIO.settings();
+    if (s.MODE === 'direct') {
+      if (!s.KEY) throw new Error('مفيش مفتاح محفوظ. افتح الإعدادات وحط المفتاح.');
+      const out = [];
+      for (const shot of D.SHOTS) {
+        const text = prompt({ model: opts.model, backdrop: opts.backdrop, shot });
+        const b64 = await withFallback(s.KEY, s.MODEL, (m) => callGemini(m, s.KEY, text, [opts.cutout]));
+        out.push({ shot, canvas: await base64ToCanvas(b64) });
+      }
+      return { mode: 'direct', shots: out };
+    }
+    const out = D.SHOTS.map((shot) => ({
+      shot,
+      canvas: window.STUDIO.compose.render({ cutout: opts.cutout, shot, model: renderModel(opts.model), backdrop: opts.backdrop })
+    }));
+    return { mode: 'stub', shots: out };
+  }
+
+  async function generateSpin(opts) {
+    const s = window.STUDIO.settings();
+    const n = D.SPIN_FRAMES;
+    if (s.MODE === 'direct') {
+      if (!s.KEY) throw new Error('مفيش مفتاح محفوظ.');
+      const front = opts.front;
+      const frames = [];
+      for (let i = 0; i < n; i++) {
+        const angle = Math.round((i * 360) / n);
+        const text = spinPrompt(opts, angle);
+        const refs = i === 0 ? [front] : [front, frames[i - 1].canvas];
+        const b64 = await withFallback(s.KEY, s.MODEL, (m) => callGemini(m, s.KEY, text, refs));
+        frames.push({ angle, canvas: await base64ToCanvas(b64) });
+      }
+      return { mode: 'direct', frames };
+    }
+    const fullShot = D.SHOTS[0];
+    const canvases = window.STUDIO.compose.spinFrames({ cutout: opts.cutout, shot: fullShot, model: renderModel(opts.model), backdrop: opts.backdrop });
+    return { mode: 'stub', frames: canvases.map((canvas, i) => ({ angle: Math.round((i * 360) / n), canvas })) };
+  }
+
+  return { generateSet, generateSpin, testKey, prompt, spinPrompt };
+})();
+
+</script>
+<script>
+/* ui.js */
+/* واجهة الموقع: الشاشات، الرفع، القص، التوليد، التنزيل، والدوران. */
+(function () {
+  const S = window.STUDIO;
+  const D = S.DEFAULTS;
+  const $ = (sel) => document.querySelector(sel);
+  const $$ = (sel) => Array.prototype.slice.call(document.querySelectorAll(sel));
+
+  const state = {
+    file: null,
+    cutout: null,        // canvas
+    cutoutUrl: '',
+    color: null,
+    tolerance: 40,
+    model: { gender: 'male', height: 1, skin: 'wheat', hair: 'short', pose: 'stand' },
+    backdrop: 'white',
+    set: null,           // { shots:[{shot,canvas}], mode }
+    prevSet: null,
+    spin: null,          // { frames:[{angle,canvas}], mode }
+    spinIndex: 0
+  };
+
+  /* ---------------- helpers ---------------- */
+  function toast(msg, ms) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.hidden = false;
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => { t.hidden = true; }, ms || 2600);
+  }
+
+  function screen(name) {
+    $$('.screen').forEach((el) => el.classList.toggle('is-on', el.dataset.screen === name));
+    const order = ['home', 'capture', 'model', 'result', 'spin', 'compare', 'settings'];
+    const idx = order.indexOf(name);
+    $$('#steps .step').forEach((el, i) => el.classList.toggle('is-on', i <= Math.min(3, Math.max(-1, idx - 1)) && idx >= 1 && idx <= 4));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function freeLeft() { return S.store.get('freeLeft', 1); }
+  function refreshBadge() {
+    const n = freeLeft();
+    $('#freeBadge').textContent = n > 0 ? 'أول صورة مجانًا' : 'الصورة المجانية اتستخدمت';
+    $('#freeBadge').style.color = n > 0 ? '' : '#9A9AA4';
+    $('#freeLeft').textContent = n > 0 ? '١' : '٠';
+  }
+
+  function modeNotice() {
+    const s = S.settings();
+    const el = $('#modeNotice');
+    if (s.MODE === 'direct' && s.KEY) {
+      el.className = 'notice';
+      el.innerHTML = '<b>الوضع: Gemini مباشر.</b> الصور بتتولّد بمفتاحك المحفوظ على الجهاز ده، والموديل: ' + s.MODEL + '.';
+    } else if (s.MODE === 'direct') {
+      el.className = 'notice warn';
+      el.innerHTML = '<b>الوضع: Gemini مباشر بدون مفتاح.</b> حط المفتاح من الإعدادات، أو حوّل للوضع التجريبي وكمّل.';
+    } else {
+      el.className = 'notice';
+      el.innerHTML = '<b>الوضع التجريبي.</b> الفلو كامل شغال، والصور اللي بتطلع تركيب محلي وعليها علامة «معاينة» — مش توليد حقيقي. التوليد الحقيقي بيشتغل أول ما المفتاح يتحط.';
+    }
+  }
+
+  /* ---------------- capture ---------------- */
+  function demoGarmentFile() {
+    /* قطعة تجريبية: بنطلون أسود على سطح فاتح — بنرسمها عشان الفلو يتجرب من غير صورة */
+    const c = document.createElement('canvas');
+    c.width = 1000; c.height = 1000;
+    const ctx = c.getContext('2d');
+    const g = ctx.createLinearGradient(0, 0, 0, 1000);
+    g.addColorStop(0, '#F4F2EC'); g.addColorStop(1, '#E8E5DC');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 1000, 1000);
+    ctx.fillStyle = '#111114';
+    ctx.beginPath();
+    ctx.moveTo(370, 200); ctx.lineTo(630, 200);
+    ctx.quadraticCurveTo(655, 200, 655, 232);
+    ctx.lineTo(650, 830); ctx.quadraticCurveTo(649, 862, 615, 862);
+    ctx.lineTo(548, 862); ctx.quadraticCurveTo(516, 862, 514, 828);
+    ctx.lineTo(504, 470); ctx.lineTo(496, 470); ctx.lineTo(486, 470);
+    ctx.lineTo(476, 828); ctx.quadraticCurveTo(474, 862, 442, 862);
+    ctx.lineTo(375, 862); ctx.quadraticCurveTo(341, 862, 340, 830);
+    ctx.lineTo(345, 232); ctx.quadraticCurveTo(345, 200, 370, 200);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#1B1B1F'; ctx.fillRect(345, 200, 310, 44);
+    ctx.strokeStyle = '#2E2E36'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(500, 244); ctx.lineTo(500, 470); ctx.stroke();
+    ctx.fillStyle = '#C9CDD4';
+    ctx.beginPath(); ctx.arc(488, 278, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(512, 278, 7, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#F1F1EE';
+    ctx.font = '700 26px system-ui, sans-serif';
+    ctx.fillText('TZ', 462, 640);
+    return new Promise((resolve) => c.toBlob((b) => resolve(new File([b], 'demo-pants.png', { type: 'image/png' })), 'image/png'));
+  }
+
+  async function processFile(file) {
+    state.file = file;
+    try {
+      toast('بنفصل الخلفية…');
+      const res = await S.bg.process(file, state.tolerance);
+      state.cutout = res.canvas;
+      state.cutoutUrl = res.dataUrl;
+      state.color = res.color;
+      $('#cutoutImg').src = res.dataUrl;
+      $('#colorSwatch').style.background = res.color.hex;
+      $('#colorName').textContent = res.colorName + ' — ' + res.color.hex;
+      $('#cutoutPanel').hidden = false;
+      $('#btnToModel').disabled = false;
+      screen('capture');
+      const ratio = res.width / res.height;
+      $('#cutHint').textContent = ratio > 0.55 && ratio < 1.8
+        ? 'القطعة اتقصّت كويس. لو فيه جزء ناقص، زوّد الحساسية شوية.'
+        : 'نسبة القطعة غريبة شوية — اتأكد إن الصورة فيها القطعة كاملة من غير حاجات تانية.';
+      toast('القطعة جاهزة');
+    } catch (e) {
+      toast('مش قادر أقرا الصورة: ' + e.message, 3600);
+    }
+  }
+
+  /* ---------------- results ---------------- */
+  function coverCrop(canvas, w, h) {
+    const out = document.createElement('canvas');
+    out.width = w; out.height = h;
+    const ctx = out.getContext('2d');
+    const scale = Math.max(w / canvas.width, h / canvas.height);
+    const dw = canvas.width * scale, dh = canvas.height * scale;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(canvas, (w - dw) / 2, (h - dh) / 2, dw, dh);
+    return out;
+  }
+
+  function download(canvas, name, w, h, quality) {
+    const target = (w && h) ? coverCrop(canvas, w, h) : canvas;
+    target.toBlob((blob) => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }, 'image/jpeg', quality || 0.92);
+  }
+
+  function renderShots() {
+    const host = $('#shots');
+    host.innerHTML = '';
+    if (!state.set) return;
+    state.set.shots.forEach((item) => {
+      const card = document.createElement('article');
+      card.className = 'shot';
+      const img = document.createElement('img');
+      img.className = 'shot-img';
+      img.alt = item.shot.label;
+      img.src = item.canvas.toDataURL('image/jpeg', 0.9);
+      const head = document.createElement('div');
+      head.className = 'shot-head';
+      head.innerHTML = '<strong>' + item.shot.label + '</strong><span>' + item.shot.note + ' · ' + item.shot.w + '×' + item.shot.h + '</span>';
+      const actions = document.createElement('div');
+      actions.className = 'shot-actions';
+      D.EXPORTS.forEach((ex) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn btn-sm';
+        b.textContent = ex.label;
+        b.onclick = () => download(item.canvas, 'studio-' + item.shot.id + '-' + ex.id + '.jpg', ex.w, ex.h);
+        actions.appendChild(b);
+      });
+      const all = document.createElement('button');
+      all.type = 'button';
+      all.className = 'btn btn-sm btn-primary';
+      all.textContent = 'نزّل الحجم الأصلي';
+      all.onclick = () => download(item.canvas, 'studio-' + item.shot.id + '.jpg');
+      actions.appendChild(all);
+      card.appendChild(head); card.appendChild(img); card.appendChild(actions);
+      host.appendChild(card);
+    });
+  }
+
+  async function runGenerate() {
+    if (!state.cutout) { toast('ارفع القطعة الأول'); screen('capture'); return; }
+    const s = S.settings();
+    screen('result');
+    $('#loader').hidden = false;
+    $('#loaderText').textContent = s.MODE === 'direct'
+      ? 'بنولّد ٤ لقطات بمفتاحك… (ممكن تاخد دقيقة)'
+      : 'بنجهّز اللقطات…';
+    $('#shots').innerHTML = '';
+    try {
+      const res = await S.gen.generateSet({ cutout: state.cutout, model: state.model, backdrop: state.backdrop });
+      if (state.set) state.prevSet = state.set;
+      state.set = res;
+      state.spin = null;
+      renderShots();
+      $('#resultTitle').textContent = res.mode === 'direct' ? 'الصور جاهزة' : 'الصور التجريبية جاهزة';
+      $('#resultSub').textContent = res.mode === 'direct'
+        ? 'أربع لقطات من نفس القطعة. نزّل اللي يناسبك أو لف الموديل ٣٦٠°.'
+        : 'الموديل هنا مانيكان تجريبي، والصور عليها علامة «معاينة». نفس الفلو بالظبط اللي هيشتغل بموديل حقيقي لما المفتاح يتحط.';
+      if (freeLeft() > 0) { S.store.set('freeLeft', 0); refreshBadge(); }
+      if (res.mode === 'stub') toast('دي معاينة تجريبية — التوليد الحقيقي محتاج المفتاح');
+    } catch (e) {
+      toast('التوليد وقف: ' + e.message, 5200);
+      $('#resultSub').textContent = 'حصل خطأ في التوليد. راجع الإعدادات أو جرّب الوضع التجريبي.';
+    } finally {
+      $('#loader').hidden = true;
+    }
+  }
+
+  /* ---------------- spin ---------------- */
+  function renderSpin() {
+    const sp = state.spin;
+    if (!sp) return;
+    const frame = sp.frames[state.spinIndex];
+    $('#spinImg').src = frame.canvas.toDataURL('image/jpeg', 0.9);
+    $('#spinAngle').textContent = frame.angle + '°';
+    $('#spinCount').textContent = (state.spinIndex + 1) + ' من ' + sp.frames.length;
+    $('#spinRange').max = sp.frames.length - 1;
+    $('#spinRange').value = state.spinIndex;
+    const ticks = $('#spinTicks');
+    if (ticks.children.length !== sp.frames.length) {
+      ticks.innerHTML = '';
+      sp.frames.forEach(() => { const d = document.createElement('span'); d.className = 'tick'; ticks.appendChild(d); });
+    }
+    Array.prototype.forEach.call(ticks.children, (el, i) => el.classList.toggle('is-on', i === state.spinIndex));
+  }
+
+  async function runSpin() {
+    if (!state.set) { toast('ولّد الصور الأول'); return; }
+    if (state.spin) { screen('spin'); renderSpin(); return; }
+    screen('spin');
+    $('#spinHint').textContent = 'بنجهّز ١٢ زاوية من نفس اللقطة…';
+    try {
+      const res = await S.gen.generateSpin({
+        cutout: state.cutout, model: state.model, backdrop: state.backdrop,
+        front: state.set.shots[0].canvas
+      });
+      state.spin = res;
+      state.spinIndex = 0;
+      renderSpin();
+      $('#spinHint').textContent = res.mode === 'direct'
+        ? 'الزوايا دي متولّدة من نفس الصورة الأمامية عشان الموديل والقطعة يفضلوا نفس الحاجة.'
+        : 'الزوايا دي محاكاة للعرض بس (وضع تجريبي). التوليد الحقيقي بيطلّع ١٢ زاوية من نفس الصورة.';
+    } catch (e) {
+      $('#spinHint').textContent = 'الزوايا مش جاهزة: ' + e.message;
+    }
+  }
+
+  /* ---------------- compare ---------------- */
+  function renderCompare() {
+    const host = $('#compareGrid');
+    host.innerHTML = '';
+    const pairs = [];
+    if (state.prevSet) pairs.push({ label: 'القطعة السابقة', canvas: state.prevSet.shots[0].canvas });
+    if (state.set) pairs.push({ label: 'القطعة الحالية', canvas: state.set.shots[0].canvas });
+    if (pairs.length < 2) {
+      host.innerHTML = '<p class="hint" style="grid-column:1/-1">محتاج قطعتين عشان تقارن. اضغط «غيّر القطعة» وارفع التانية، وبعدين ارجع هنا.</p>';
+      return;
+    }
+    pairs.forEach((p) => {
+      const fig = document.createElement('figure');
+      const img = document.createElement('img');
+      img.src = p.canvas.toDataURL('image/jpeg', 0.9);
+      img.alt = p.label;
+      const cap = document.createElement('figcaption');
+      cap.textContent = p.label;
+      fig.appendChild(img); fig.appendChild(cap);
+      host.appendChild(fig);
+    });
+  }
+
+  /* ---------------- settings ---------------- */
+  function fillSettings() {
+    const s = S.settings();
+    $$('#segMode .seg-btn').forEach((b) => b.classList.toggle('is-on', b.dataset.value === s.MODE));
+    $('#keyInput').value = s.KEY || '';
+    $('#modelInput').value = s.MODEL || D.MODEL;
+    $('#modeHint').textContent = s.MODE === 'stub'
+      ? 'التجريبي بيشتغل من غير مفتاح، وبيطلّع معاينة محلية عليها علامة.'
+      : 'المباشر بيبعت صورتك وجوجل بس. المفتاح بيتحفظ على الجهاز ده.';
+    modeNotice();
+  }
+
+  /* ---------------- wiring ---------------- */
+  function init() {
+    /* skin + hair + pose + backdrop chips */
+    const skinRow = $('#skinRow');
+    D.SKIN.forEach((s) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'swatch-btn' + (s.id === state.model.skin ? ' is-on' : '');
+      b.style.background = s.hex; b.title = s.label; b.setAttribute('aria-label', s.label);
+      b.onclick = () => {
+        state.model.skin = s.id;
+        $$('#skinRow .swatch-btn').forEach((x) => x.classList.remove('is-on'));
+        b.classList.add('is-on');
+      };
+      skinRow.appendChild(b);
+    });
+
+    const chips = (host, items, key) => {
+      items.forEach((it, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'pick' + (state.model[key] === it.id ? ' is-on' : '');
+        b.textContent = it.label;
+        b.onclick = () => {
+          if (key === 'backdrop') state.backdrop = it.id; else state.model[key] = it.id;
+          Array.prototype.forEach.call(host.children, (x) => x.classList.remove('is-on'));
+          b.classList.add('is-on');
+        };
+        host.appendChild(b);
+      });
+    };
+    chips($('#hairRow'), D.HAIR, 'hair');
+    chips($('#poseRow'), D.POSE, 'pose');
+    chips($('#bgRow'), D.BACKDROP, 'backdrop');
+    $('#bgRow').firstChild.classList.add('is-on');
+
+    $$('#segGender .seg-btn').forEach((b) => {
+      b.onclick = () => {
+        state.model.gender = b.dataset.value;
+        $$('#segGender .seg-btn').forEach((x) => x.classList.toggle('is-on', x === b));
+      };
+    });
+
+    const heights = ['قصير', 'متوسط', 'طويل'];
+    $('#heightRange').oninput = (e) => {
+      state.model.height = Number(e.target.value);
+      $('#heightVal').textContent = heights[state.model.height];
+    };
+
+    /* navigation */
+    document.addEventListener('click', (e) => {
+      const go = e.target.closest('[data-go]');
+      if (!go) return;
+      const target = go.dataset.go;
+      if (target === 'settings') fillSettings();
+      if (target === 'compare') renderCompare();
+      if (target === 'spin') { runSpin(); return; }
+      if (target === 'result' && go.id === 'btnGenerate') { runGenerate(); return; }
+      screen(target);
+    });
+
+    $('#btnPick').onclick = () => { screen('capture'); $('#fileInput').click(); };
+    $('#fileInput').onchange = (e) => { if (e.target.files[0]) processFile(e.target.files[0]); };
+    $('#btnDemo').onclick = async () => { screen('capture'); const f = await demoGarmentFile(); processFile(f); };
+    $('#tolRange').oninput = (e) => {
+      state.tolerance = Number(e.target.value);
+      $('#tolVal').textContent = state.tolerance;
+    };
+    $('#tolRange').onchange = () => { if (state.file) processFile(state.file); };
+    $('#btnSwap').onclick = () => {
+      if (state.set) state.prevSet = state.set;
+      screen('capture');
+    };
+    $('#btnSpin').onclick = runSpin;
+    $('#btnCompare').onclick = () => { renderCompare(); screen('compare'); };
+
+    /* spin interactions */
+    $('#spinRange').oninput = (e) => { state.spinIndex = Number(e.target.value); renderSpin(); };
+    const stage = document.querySelector('.spin-stage');
+    let dragging = false, startX = 0, startIndex = 0;
+    stage.addEventListener('pointerdown', (e) => {
+      if (!state.spin) return;
+      dragging = true; startX = e.clientX; startIndex = state.spinIndex;
+      stage.setPointerCapture(e.pointerId);
+    });
+    stage.addEventListener('pointermove', (e) => {
+      if (!dragging || !state.spin) return;
+      const per = stage.clientWidth / state.spin.frames.length;
+      const delta = Math.round((startX - e.clientX) / Math.max(18, per * 0.9));
+      const n = state.spin.frames.length;
+      state.spinIndex = ((startIndex + delta) % n + n) % n;
+      renderSpin();
+    });
+    stage.addEventListener('pointerup', () => { dragging = false; });
+    stage.addEventListener('pointercancel', () => { dragging = false; });
+    $('#btnSaveAngle').onclick = () => {
+      if (!state.spin) return;
+      const f = state.spin.frames[state.spinIndex];
+      download(f.canvas, 'studio-spin-' + f.angle + '.jpg');
+    };
+    $('#btnSpinAll').onclick = () => {
+      if (!state.spin) return;
+      state.spin.frames.forEach((f, i) => setTimeout(() => download(f.canvas, 'studio-spin-' + String(i + 1).padStart(2, '0') + '-' + f.angle + '.jpg'), i * 420));
+      toast('بننزّل ١٢ صورة…');
+    };
+
+    /* settings */
+    $$('#segMode .seg-btn').forEach((b) => {
+      b.onclick = () => {
+        $$('#segMode .seg-btn').forEach((x) => x.classList.toggle('is-on', x === b));
+        $('#modeHint').textContent = b.dataset.value === 'stub'
+          ? 'التجريبي بيشتغل من غير مفتاح، وبيطلّع معاينة محلية عليها علامة.'
+          : 'المباشر بيبعت صورتك وجوجل بس. المفتاح بيتحفظ على الجهاز ده.';
+      };
+    });
+    $('#btnSaveSettings').onclick = () => {
+      const mode = ($('#segMode .seg-btn.is-on') || {}).dataset ? $('#segMode .seg-btn.is-on').dataset.value : 'stub';
+      S.saveSettings({ MODE: mode, MODEL: $('#modelInput').value.trim() || D.MODEL, KEY: $('#keyInput').value.trim() });
+      refreshBadge(); modeNotice(); toast('اتحفظ');
+    };
+    $('#btnTestKey').onclick = async () => {
+      const key = $('#keyInput').value.trim();
+      if (!key) { $('#testOut').textContent = 'مفيش مفتاح في الخانة.'; return; }
+      $('#testOut').textContent = 'بنختبر…';
+      try {
+        const r = await S.gen.testKey(key, $('#modelInput').value.trim());
+        $('#testOut').textContent = 'المفتاح شغال. أمثلة موديلات متاحة: ' + (r.models.join(', ') || '—');
+      } catch (e) {
+        $('#testOut').textContent = 'المفتاح مش شغال: ' + e.message;
+      }
+    };
+    $('#btnReset').onclick = () => {
+      ['mode', 'model', 'key', 'freeLeft'].forEach((k) => S.store.del(k));
+      fillSettings(); refreshBadge(); toast('اتمسح');
+    };
+
+    $('#btnSettings').onclick = () => { fillSettings(); screen('settings'); };
+    $('#btnToModel').onclick = () => screen('model');
+
+    refreshBadge();
+    modeNotice();
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})();
+
+</script>
+</body>
+</html>
