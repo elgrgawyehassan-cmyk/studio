@@ -392,31 +392,30 @@ input[type=password]{direction:ltr;text-align:left}
     <div class="wrap">
       <button class="back" data-go="home" type="button">‹ رجوع</button>
       <h2 class="h2">الإعدادات</h2>
-      <p class="sub">مكان المفتاح هنا، على جهازك بس. مفيش مفتاح بيتحفظ في الكود ولا بيتبعت لأي حد.</p>
+      <p class="sub">الصفحة دي مبتحملش أي مفتاح. التوليد بيمشي على دالة صغيرة على السيرفر، والمفتاح عندها في متغيرات البيئة.</p>
 
       <div class="field">
         <span>وضع التوليد</span>
         <div class="seg" id="segMode">
           <button class="seg-btn" data-value="stub" type="button">تجريبي</button>
-          <button class="seg-btn" data-value="direct" type="button">Gemini مباشر</button>
+          <button class="seg-btn" data-value="proxy" type="button">مباشر</button>
         </div>
         <p class="hint" id="modeHint"></p>
       </div>
-
-      <label class="field">
-        <span>مفتاح Gemini</span>
-        <input type="password" id="keyInput" placeholder="AIza…" autocomplete="off" spellcheck="false" />
-        <p class="hint">بيتحفظ في المتصفح بتاعك بس (localStorage). مش بيتبعت لأي سيرفر غير جوجل.</p>
-      </label>
 
       <label class="field">
         <span>الموديل</span>
         <input type="text" id="modelInput" spellcheck="false" />
       </label>
 
+      <div class="facts">
+        <div><span>السيرفر</span><b id="proxyState">—</b></div>
+        <div><span>المفتاح</span><b>على السيرفر بس</b></div>
+      </div>
+
       <div class="row-2">
         <button class="btn btn-primary" id="btnSaveSettings" type="button">حفظ</button>
-        <button class="btn btn-ghost" id="btnTestKey" type="button">اختبر المفتاح</button>
+        <button class="btn btn-ghost" id="btnTestKey" type="button">اختبر السيرفر</button>
       </div>
       <p class="hint" id="testOut"></p>
 
@@ -446,6 +445,7 @@ window.STUDIO = window.STUDIO || {};
 
 window.STUDIO.DEFAULTS = {
   MODE: 'stub',
+  PROXY_URL: '',            /* عنوان الدالة اللي بتحتفظ بالمفتاح على السيرفر */
   MODEL: 'gemini-3.1-flash-lite-image',
   MODEL_FALLBACKS: ['gemini-3.1-flash-lite-image', 'gemini-2.5-flash-image', 'gemini-3.1-flash-image'],
   API: 'https://generativelanguage.googleapis.com/v1beta/models/',
@@ -508,14 +508,14 @@ window.STUDIO.settings = function settings() {
   return {
     MODE: window.STUDIO.store.get('mode', d.MODE),
     MODEL: window.STUDIO.store.get('model', d.MODEL),
-    KEY: window.STUDIO.store.get('key', ''),
+    PROXY_URL: d.PROXY_URL,
     FREE_LEFT: window.STUDIO.store.get('freeLeft', 1)
   };
 };
 
 window.STUDIO.saveSettings = function saveSettings(patch) {
   Object.keys(patch).forEach((k) => {
-    const map = { MODE: 'mode', MODEL: 'model', KEY: 'key', FREE_LEFT: 'freeLeft' };
+    const map = { MODE: 'mode', MODEL: 'model', FREE_LEFT: 'freeLeft' };
     window.STUDIO.store.set(map[k] || k, patch[k]);
   });
 };
@@ -1030,47 +1030,34 @@ window.STUDIO.gen = (function () {
     ].join(' ');
   }
 
-  /* ---------- Gemini ---------- */
-  function endpoint(model) {
-    return D.API + encodeURIComponent(model) + ':generateContent';
-  }
-
+  /* ---------- الباك إند ----------
+     الصفحة مبتحملش أي مفتاح. بتبعت الصورة والبرومبت لدالة صغيرة على السيرفر،
+     والدالة هي اللي بتنده Gemini بمفتاحها اللي في متغيرات البيئة. */
   function canvasToBase64(canvas) {
-    const dataUrl = canvas.toDataURL('image/png');
-    return dataUrl.split(',')[1];
+    return canvas.toDataURL('image/png').split(',')[1];
   }
 
-  async function callGemini(model, key, text, refCanvases) {
-    const parts = [{ text }];
-    (refCanvases || []).forEach((c) => {
-      parts.push({ inline_data: { mime_type: 'image/png', data: canvasToBase64(c) } });
-    });
+  async function callBackend(text, refCanvases) {
+    const s = window.STUDIO.settings();
+    if (!s.PROXY_URL) throw new Error('عنوان الدالة مش مضبوط في config.js');
     const body = {
-      contents: [{ role: 'user', parts }],
-      generationConfig: { responseModalities: ['IMAGE'], temperature: 0.7 }
+      model: s.MODEL,
+      prompt: text,
+      images: (refCanvases || []).map((c) => canvasToBase64(c))
     };
-    const res = await fetch(endpoint(model) + '?key=' + encodeURIComponent(key), {
+    const res = await fetch(s.PROXY_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
     });
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      const msg = (json && json.error && json.error.message) || ('HTTP ' + res.status);
-      const err = new Error(msg);
+    if (!res.ok || json.error) {
+      const err = new Error(json.error || ('HTTP ' + res.status));
       err.status = res.status;
       throw err;
     }
-    const cands = (json.candidates || []);
-    for (const c of cands) {
-      const ps = (c.content && c.content.parts) || [];
-      for (const p of ps) {
-        const inline = p.inlineData || p.inline_data;
-        if (inline && inline.data) return inline.data;
-      }
-    }
-    const blocked = json.promptFeedback && json.promptFeedback.blockReason;
-    throw new Error(blocked ? ('الطلب اترفض: ' + blocked) : 'مفيش صورة رجعت من الموديل');
+    if (!json.image) throw new Error('مفيش صورة رجعت من السيرفر');
+    return json.image;
   }
 
   function base64ToCanvas(b64, mime) {
@@ -1087,43 +1074,26 @@ window.STUDIO.gen = (function () {
     });
   }
 
-  async function withFallback(key, model, fn) {
-    const chain = [model].concat(D.MODEL_FALLBACKS.filter(m => m !== model));
-    let lastErr;
-    for (const m of chain) {
-      try { return await fn(m); }
-      catch (e) {
-        lastErr = e;
-        const retryable = e.status === 404 || e.status === 400;
-        if (!retryable) throw e;
-      }
-    }
-    throw lastErr;
-  }
-
-  async function testKey(key, model) {
-    const res = await fetch(D.API.replace(/\/models\/$/, '/models') + '?key=' + encodeURIComponent(key) + '&pageSize=1');
-    if (!res.ok) {
-      const j = await res.json().catch(() => ({}));
-      throw new Error((j.error && j.error.message) || ('HTTP ' + res.status));
-    }
-    const j = await res.json();
-    const names = (j.models || []).map(m => m.name).slice(0, 3);
-    return { ok: true, models: names };
+  async function testBackend() {
+    const s = window.STUDIO.settings();
+    if (!s.PROXY_URL) throw new Error('عنوان الدالة مش مضبوط');
+    const res = await fetch(s.PROXY_URL, { method: 'GET' });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(j.error || ('HTTP ' + res.status));
+    return j;
   }
 
   /* ---------- الواجهة اللي الشاشات بتستخدمها ---------- */
   async function generateSet(opts) {
     const s = window.STUDIO.settings();
-    if (s.MODE === 'direct') {
-      if (!s.KEY) throw new Error('مفيش مفتاح محفوظ. افتح الإعدادات وحط المفتاح.');
+    if (s.MODE === 'proxy') {
       const out = [];
       for (const shot of D.SHOTS) {
         const text = prompt({ model: opts.model, backdrop: opts.backdrop, shot });
-        const b64 = await withFallback(s.KEY, s.MODEL, (m) => callGemini(m, s.KEY, text, [opts.cutout]));
+        const b64 = await callBackend(text, [opts.cutout]);
         out.push({ shot, canvas: await base64ToCanvas(b64) });
       }
-      return { mode: 'direct', shots: out };
+      return { mode: 'proxy', shots: out };
     }
     const out = D.SHOTS.map((shot) => ({
       shot,
@@ -1135,25 +1105,24 @@ window.STUDIO.gen = (function () {
   async function generateSpin(opts) {
     const s = window.STUDIO.settings();
     const n = D.SPIN_FRAMES;
-    if (s.MODE === 'direct') {
-      if (!s.KEY) throw new Error('مفيش مفتاح محفوظ.');
+    if (s.MODE === 'proxy') {
       const front = opts.front;
       const frames = [];
       for (let i = 0; i < n; i++) {
         const angle = Math.round((i * 360) / n);
         const text = spinPrompt(opts, angle);
         const refs = i === 0 ? [front] : [front, frames[i - 1].canvas];
-        const b64 = await withFallback(s.KEY, s.MODEL, (m) => callGemini(m, s.KEY, text, refs));
+        const b64 = await callBackend(text, refs);
         frames.push({ angle, canvas: await base64ToCanvas(b64) });
       }
-      return { mode: 'direct', frames };
+      return { mode: 'proxy', frames };
     }
     const fullShot = D.SHOTS[0];
     const canvases = window.STUDIO.compose.spinFrames({ cutout: opts.cutout, shot: fullShot, model: renderModel(opts.model), backdrop: opts.backdrop });
     return { mode: 'stub', frames: canvases.map((canvas, i) => ({ angle: Math.round((i * 360) / n), canvas })) };
   }
 
-  return { generateSet, generateSpin, testKey, prompt, spinPrompt };
+  return { generateSet, generateSpin, testBackend, prompt, spinPrompt };
 })();
 
 </script>
@@ -1208,12 +1177,12 @@ window.STUDIO.gen = (function () {
   function modeNotice() {
     const s = S.settings();
     const el = $('#modeNotice');
-    if (s.MODE === 'direct' && s.KEY) {
+    if (s.MODE === 'proxy' && s.PROXY_URL) {
       el.className = 'notice';
-      el.innerHTML = '<b>الوضع: Gemini مباشر.</b> الصور بتتولّد بمفتاحك المحفوظ على الجهاز ده، والموديل: ' + s.MODEL + '.';
-    } else if (s.MODE === 'direct') {
+      el.innerHTML = '<b>الوضع: مباشر.</b> الصور بتتولّد على السيرفر، والصفحة مبتحملش أي مفتاح. الموديل: ' + s.MODEL + '.';
+    } else if (s.MODE === 'proxy') {
       el.className = 'notice warn';
-      el.innerHTML = '<b>الوضع: Gemini مباشر بدون مفتاح.</b> حط المفتاح من الإعدادات، أو حوّل للوضع التجريبي وكمّل.';
+      el.innerHTML = '<b>الوضع: مباشر بدون سيرفر.</b> عنوان الدالة مش مضبوط، حوّل للتجريبي وكمّل.';
     } else {
       el.className = 'notice';
       el.innerHTML = '<b>الوضع التجريبي.</b> الفلو كامل شغال، والصور اللي بتطلع تركيب محلي وعليها علامة «معاينة» — مش توليد حقيقي. التوليد الحقيقي بيشتغل أول ما المفتاح يتحط.';
@@ -1371,8 +1340,8 @@ window.STUDIO.gen = (function () {
     const s = S.settings();
     screen('result');
     $('#loader').hidden = false;
-    $('#loaderText').textContent = s.MODE === 'direct'
-      ? 'بنولّد ٤ لقطات بمفتاحك… (ممكن تاخد دقيقة)'
+    $('#loaderText').textContent = s.MODE === 'proxy'
+      ? 'بنولّد ٤ لقطات على السيرفر… (ممكن تاخد دقيقة)'
       : 'بنجهّز اللقطات…';
     $('#shots').innerHTML = '';
     try {
@@ -1381,8 +1350,8 @@ window.STUDIO.gen = (function () {
       state.set = res;
       state.spin = null;
       renderShots();
-      $('#resultTitle').textContent = res.mode === 'direct' ? 'الصور جاهزة' : 'الصور التجريبية جاهزة';
-      $('#resultSub').textContent = res.mode === 'direct'
+      $('#resultTitle').textContent = res.mode === 'proxy' ? 'الصور جاهزة' : 'الصور التجريبية جاهزة';
+      $('#resultSub').textContent = res.mode === 'proxy'
         ? 'أربع لقطات من نفس القطعة. نزّل اللي يناسبك أو لف الموديل ٣٦٠°.'
         : 'القطعة على خلفية الاستوديو بحجمها الصح. الموديل بيتولّد بالمفتاح — دي معاينة للقطعة والخلفية والمقاسات.';
       if (freeLeft() > 0) { S.store.set('freeLeft', 0); refreshBadge(); }
@@ -1426,7 +1395,7 @@ window.STUDIO.gen = (function () {
       state.spin = res;
       state.spinIndex = 0;
       renderSpin();
-      $('#spinHint').textContent = res.mode === 'direct'
+      $('#spinHint').textContent = res.mode === 'proxy'
         ? 'الزوايا دي متولّدة من نفس الصورة الأمامية عشان الموديل والقطعة يفضلوا نفس الحاجة.'
         : 'دي معاينة دوران للقطعة (وضع تجريبي). الموديل الحقيقي بيتولّد بنفس الطريقة لما المفتاح يتحط.';
     } catch (e) {
@@ -1461,11 +1430,11 @@ window.STUDIO.gen = (function () {
   function fillSettings() {
     const s = S.settings();
     $$('#segMode .seg-btn').forEach((b) => b.classList.toggle('is-on', b.dataset.value === s.MODE));
-    $('#keyInput').value = s.KEY || '';
     $('#modelInput').value = s.MODEL || D.MODEL;
     $('#modeHint').textContent = s.MODE === 'stub'
-      ? 'التجريبي بيشتغل من غير مفتاح، وبيطلّع معاينة محلية عليها علامة.'
-      : 'المباشر بيبعت صورتك وجوجل بس. المفتاح بيتحفظ على الجهاز ده.';
+      ? 'التجريبي بيشتغل من غير سيرفر، وبيطلّع معاينة للقطعة على الخلفية.'
+      : 'المباشر بيبعت الصورة للسيرفر، والسيرفر بينده Gemini بمفتاحه.';
+    $('#proxyState').textContent = s.PROXY_URL ? 'متوصّل' : 'مش متظبط';
     modeNotice();
   }
 
@@ -1585,22 +1554,22 @@ window.STUDIO.gen = (function () {
     });
     $('#btnSaveSettings').onclick = () => {
       const mode = ($('#segMode .seg-btn.is-on') || {}).dataset ? $('#segMode .seg-btn.is-on').dataset.value : 'stub';
-      S.saveSettings({ MODE: mode, MODEL: $('#modelInput').value.trim() || D.MODEL, KEY: $('#keyInput').value.trim() });
+      S.saveSettings({ MODE: mode, MODEL: $('#modelInput').value.trim() || D.MODEL });
       refreshBadge(); modeNotice(); toast('اتحفظ');
     };
     $('#btnTestKey').onclick = async () => {
-      const key = $('#keyInput').value.trim();
-      if (!key) { $('#testOut').textContent = 'مفيش مفتاح في الخانة.'; return; }
       $('#testOut').textContent = 'بنختبر…';
       try {
-        const r = await S.gen.testKey(key, $('#modelInput').value.trim());
-        $('#testOut').textContent = 'المفتاح شغال. أمثلة موديلات متاحة: ' + (r.models.join(', ') || '—');
+        const r = await S.gen.testBackend();
+        $('#testOut').textContent = r && r.ok
+          ? 'السيرفر شغال والمفتاح متظبط.'
+          : 'السيرفر رد: ' + JSON.stringify(r);
       } catch (e) {
-        $('#testOut').textContent = 'المفتاح مش شغال: ' + e.message;
+        $('#testOut').textContent = 'السيرفر مش شغال: ' + e.message;
       }
     };
     $('#btnReset').onclick = () => {
-      ['mode', 'model', 'key', 'freeLeft'].forEach((k) => S.store.del(k));
+      ['mode', 'model', 'freeLeft'].forEach((k) => S.store.del(k));
       fillSettings(); refreshBadge(); toast('اتمسح');
     };
 
