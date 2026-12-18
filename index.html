@@ -179,6 +179,18 @@ input[type=password]{direction:ltr;text-align:left}
   .hero-actions .btn-lg{width:auto}
 }
 
+/* سطر الإفصاح: الصورة بتطلع لخدمة خارجية وقت التوليد */
+.disclosure {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255,255,255,.14);
+  border-radius: 12px;
+  background: rgba(255,255,255,.03);
+  color: var(--muted, #9a9a9a);
+  font-size: 12.5px;
+  line-height: 1.7;
+}
+
 </style>
 </head>
 <body>
@@ -239,6 +251,7 @@ input[type=password]{direction:ltr;text-align:left}
       <button class="back" data-go="home" type="button">‹ رجوع</button>
       <h2 class="h2">صوّر القطعة</h2>
       <p class="sub">افرد القطعة على سطح فاتح، وصوّرها من فوق. كل ما الخلفية تبقى أهدى، القص يطلع أنضف.</p>
+      <p class="disclosure">وقت التوليد، صورة القطعة بتطلع من جهازك لخدمة توليد مجانية على الإنترنت. فصل الخلفية والتحميل بيشتغلوا على جهازك من غير ما ترفع حاجة.</p>
 
       <div class="shoot-frame" id="shootFrame">
         <div class="corner tl"></div><div class="corner tr"></div>
@@ -1145,6 +1158,7 @@ window.STUDIO.gen = (function () {
       'Keep its real colour, fabric texture, cut, seams, stitching, hardware and any logo exactly as photographed. Do not redesign it, do not add or remove details, do not change the colour.',
       'The model wears this garment as the main visible piece.',
       'Name every feature of the garment out loud in the photograph: the hood, the drawstrings, the pockets, the cuffs, the collar, the waistband - whatever the reference shows - and keep each one exactly as it is. Do not turn it into another kind of garment.',
+      'Trousers and sleeves reach the shoes and the wrists at their natural full length and break slightly on them; never crop them and never show a shortened leg.',
       'If the garment leaves parts of the body uncovered, add a plain neutral base layer (a plain white or beige t-shirt and plain shorts) so the model is always dressed.',
       'Never show nudity, never imply nudity, never show underwear that is not the product itself.',
       'No extra clothing items, no accessories, no text, no watermark, no added logos.'
@@ -1231,8 +1245,11 @@ window.STUDIO.gen = (function () {
     });
     const json = await res.json().catch(() => ({}));
     if (!res.ok || json.error) {
-      const err = new Error(json.error || ('HTTP ' + res.status));
+      const err = new Error(json.error === 'free_used'
+        ? 'الصورة المجانية النهاردة اتستخدمت. جرّب تاني بكرة، أو استخدم الوضع التجريبي على جهازك.'
+        : (json.error || ('HTTP ' + res.status)));
       err.status = res.status;
+      err.code = json.error;
       throw err;
     }
     if (!json.image) throw new Error('مفيش صورة رجعت من السيرفر');
@@ -1266,14 +1283,24 @@ window.STUDIO.gen = (function () {
   async function generateSet(opts) {
     const s = window.STUDIO.settings();
     if (s.MODE === 'proxy') {
-      const out = [];
-      for (const shot of D.SHOTS) {
-        const text = prompt({ model: opts.model, backdrop: opts.backdrop, shot });
-        const ref = refCanvasFor(shot, opts.cutout, opts.backdrop);
-        const b64 = await callBackend(text, [ref]);
-        out.push({ shot, canvas: await base64ToCanvas(b64) });
+      try {
+        const out = [];
+        for (const shot of D.SHOTS) {
+          const text = prompt({ model: opts.model, backdrop: opts.backdrop, shot });
+          const ref = refCanvasFor(shot, opts.cutout, opts.backdrop);
+          const b64 = await callBackend(text, [ref]);
+          out.push({ shot, canvas: await base64ToCanvas(b64) });
+        }
+        return { mode: 'proxy', shots: out };
+      } catch (e) {
+        if (e.code === 'free_used') throw e;
+        /* الخدمة المجانية مشغولة أو وقعت: بنكمّل بمعاينة محلية صريحة، مش بصورة مكسورة */
+        const local = D.SHOTS.map((shot) => ({
+          shot,
+          canvas: window.STUDIO.compose.render({ cutout: opts.cutout, shot, model: renderModel(opts.model), backdrop: opts.backdrop })
+        }));
+        return { mode: 'stub', fellBack: true, reason: e.message, shots: local };
       }
-      return { mode: 'proxy', shots: out };
     }
     const out = D.SHOTS.map((shot) => ({
       shot,
@@ -1354,7 +1381,7 @@ window.STUDIO.gen = (function () {
       el.innerHTML = '<b>الوضع: مباشر بدون سيرفر.</b> عنوان الدالة مش مضبوط، حوّل للتجريبي وكمّل.';
     } else {
       el.className = 'notice';
-      el.innerHTML = '<b>الوضع التجريبي.</b> الفلو كامل شغال، والصور اللي بتطلع تركيب محلي وعليها علامة «معاينة» — مش توليد حقيقي. التوليد الحقيقي بيشتغل أول ما المفتاح يتحط.';
+      el.innerHTML = '<b>الوضع التجريبي.</b> الفلو كامل شغال، والصور تركيب محلي للقطعة على الخلفية من غير موديل وعليها علامة «معاينة». التوليد الحقيقي بيروح لخدمة مجانية على الإنترنت، ولو مشغولة بيفضل الوضع التجريبي شغال.';
     }
   }
 
@@ -1519,12 +1546,15 @@ window.STUDIO.gen = (function () {
       state.set = res;
       state.spin = null;
       renderShots();
-      $('#resultTitle').textContent = res.mode === 'proxy' ? 'الصور جاهزة' : 'الصور التجريبية جاهزة';
+      $('#resultTitle').textContent = res.mode === 'proxy' ? 'الصور جاهزة' : (res.fellBack ? 'الخدمة مشغولة — دي معاينة محلية' : 'الصور التجريبية جاهزة');
       $('#resultSub').textContent = res.mode === 'proxy'
         ? 'أربع لقطات من نفس القطعة. نزّل اللي يناسبك أو لف الموديل ٣٦٠°.'
-        : 'القطعة على خلفية الاستوديو بحجمها الصح. الموديل بيتولّد بالمفتاح — دي معاينة للقطعة والخلفية والمقاسات.';
+        : 'دي معاينة محلية للقطعة على الخلفية، من غير موديل. الموديل بيتولّد من خدمة مجانية على الإنترنت، ولما تكون مشغولة بنرجّعك للمعاينة دي.';
       if (freeLeft() > 0) { S.store.set('freeLeft', 0); refreshBadge(); }
-      if (res.mode === 'stub') toast('دي معاينة تجريبية — التوليد الحقيقي محتاج المفتاح');
+      if (res.fellBack) {
+        $('#resultSub').textContent = 'خدمة التوليد المجانية مشغولة دلوقتي، فدي معاينة محلية للقطعة على الخلفية من غير موديل. جرّب «ولّد الصور» تاني بعد شوية.';
+        toast('الخدمة المجانية مشغولة — دي معاينة محلية');
+      } else if (res.mode === 'stub') toast('دي معاينة محلية — التوليد الحقيقي بيروح لخدمة مجانية على الإنترنت وممكن تكون مشغولة');
     } catch (e) {
       toast('التوليد وقف: ' + e.message, 5200);
       $('#resultSub').textContent = 'حصل خطأ في التوليد. راجع الإعدادات أو جرّب الوضع التجريبي.';
@@ -1566,7 +1596,7 @@ window.STUDIO.gen = (function () {
       renderSpin();
       $('#spinHint').textContent = res.mode === 'proxy'
         ? 'الزوايا دي متولّدة من نفس الصورة الأمامية عشان الموديل والقطعة يفضلوا نفس الحاجة.'
-        : 'دي معاينة دوران للقطعة (وضع تجريبي). الموديل الحقيقي بيتولّد بنفس الطريقة لما المفتاح يتحط.';
+        : 'دي معاينة دوران للقطعة على جهازك. الدوران الكامل للموديل مش من ضمن الخدمة المجانية.';
     } catch (e) {
       $('#spinHint').textContent = 'الزوايا مش جاهزة: ' + e.message;
     }
@@ -1717,7 +1747,7 @@ window.STUDIO.gen = (function () {
       b.onclick = () => {
         $$('#segMode .seg-btn').forEach((x) => x.classList.toggle('is-on', x === b));
         $('#modeHint').textContent = b.dataset.value === 'stub'
-          ? 'التجريبي بيشتغل من غير مفتاح، وبيطلّع معاينة محلية عليها علامة.'
+          ? 'التجريبي بيشتغل على جهازك، وبيطلّع معاينة محلية عليها علامة.'
           : 'المباشر بيبعت صورتك وجوجل بس. المفتاح بيتحفظ على الجهاز ده.';
       };
     });
