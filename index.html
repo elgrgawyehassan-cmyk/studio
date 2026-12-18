@@ -572,6 +572,90 @@ window.STUDIO.bg = (function () {
     return [med(samples.map(s => s[0])), med(samples.map(s => s[1])), med(samples.map(s => s[2]))];
   }
 
+  /* بياكل الهالة اللي بتفضل حوالين القطعة: بنمشي من الحرف لجوّه، وأي بكسل
+     لونه أقرب للخلفية منه للقطعة بيتشال. القطعة نفسها مش بتتأثر. */
+  function eatFringe(d, alpha, w, h, bg, tol) {
+    /* لون القطعة الغالب من البكسلات اللي فضلت */
+    let sr = 0, sg = 0, sb = 0, n = 0;
+    for (let p = 0; p < w * h; p += 3) {
+      if (alpha[p] < 128) continue;
+      const i = p * 4;
+      sr += d[i]; sg += d[i + 1]; sb += d[i + 2]; n++;
+    }
+    if (!n) return alpha;
+    const fg = [sr / n, sg / n, sb / n];
+    const limit = tol * 2.2;
+    for (let pass = 0; pass < 12; pass++) {
+      const kill = [];
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const p = y * w + x;
+          if (alpha[p] < 128) continue;
+          const near =
+            alpha[p - 1] < 40 || alpha[p + 1] < 40 || alpha[p - w] < 40 || alpha[p + w] < 40 ||
+            alpha[p - w - 1] < 40 || alpha[p - w + 1] < 40 || alpha[p + w - 1] < 40 || alpha[p + w + 1] < 40;
+          if (!near) continue;
+          const i = p * 4;
+          const c = [d[i], d[i + 1], d[i + 2]];
+          const toBg = dist(c, bg);
+          const toFg = dist(c, fg);
+          if (toBg <= limit && toBg < toFg * 0.9) kill.push(p);
+        }
+      }
+      if (!kill.length) break;
+      for (let k = 0; k < kill.length; k++) alpha[kill[k]] = 0;
+    }
+    return alpha;
+  }
+
+  /* تقليم بكسل واحد من الحرف عشان ما يفضلش ريم فاتح حوالين القطعة */
+  function erode(alpha, w, h) {
+    const out = new Uint8ClampedArray(alpha);
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        const p = y * w + x;
+        if (alpha[p] < 128) continue;
+        if (alpha[p - 1] < 128 || alpha[p + 1] < 128 || alpha[p - w] < 128 || alpha[p + w] < 128) out[p] = 0;
+      }
+    }
+    return out;
+  }
+
+  /* بيسيب القطعة الأساسية بس: أي جزيرة صغيرة فاضلة من الخلفية (تجاعيد، ظل، بقعة)
+     بتتشال. من غير كده القص بيطلّع شوائب حوالين القطعة. */
+  function keepMainComponents(alpha, w, h) {
+    const n = w * h;
+    const label = new Int32Array(n).fill(-1);
+    const areas = [];
+    const stack = new Int32Array(n);
+    for (let start = 0; start < n; start++) {
+      if (alpha[start] < 128 || label[start] !== -1) continue;
+      const id = areas.length;
+      let sp = 0, area = 0;
+      stack[sp++] = start;
+      label[start] = id;
+      while (sp > 0) {
+        const p = stack[--sp];
+        area++;
+        const x = p % w;
+        const y = (p - x) / w;
+        if (x > 0 && alpha[p - 1] >= 128 && label[p - 1] === -1) { label[p - 1] = id; stack[sp++] = p - 1; }
+        if (x < w - 1 && alpha[p + 1] >= 128 && label[p + 1] === -1) { label[p + 1] = id; stack[sp++] = p + 1; }
+        if (y > 0 && alpha[p - w] >= 128 && label[p - w] === -1) { label[p - w] = id; stack[sp++] = p - w; }
+        if (y < h - 1 && alpha[p + w] >= 128 && label[p + w] === -1) { label[p + w] = id; stack[sp++] = p + w; }
+      }
+      areas.push(area);
+    }
+    if (!areas.length) return alpha;
+    const biggest = Math.max.apply(null, areas);
+    const minArea = Math.max(biggest * 0.12, n * 0.0008);
+    for (let p = 0; p < n; p++) {
+      const id = label[p];
+      if (id !== -1 && areas[id] < minArea) alpha[p] = 0;
+    }
+    return alpha;
+  }
+
   /* قص الخلفية: بيرجع canvas شفاف مقصوص على القطعة */
   function removeBackground(canvas, tolerance) {
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -606,9 +690,12 @@ window.STUDIO.bg = (function () {
       }
     }
 
-    /* alpha من الـ mask + تنعيم بسيط */
-    const alpha = new Uint8ClampedArray(w * h);
+    /* alpha من الـ mask: تقليم بسيط للحرف بعدين تنعيم */
+    let alpha = new Uint8ClampedArray(w * h);
     for (let p = 0; p < w * h; p++) alpha[p] = visited[p] ? 0 : 255;
+    alpha = eatFringe(d, alpha, w, h, bg, tol);
+    alpha = keepMainComponents(alpha, w, h);
+    alpha = erode(alpha, w, h);
     const smooth = new Uint8ClampedArray(alpha);
     for (let y = 1; y < h - 1; y++) {
       for (let x = 1; x < w - 1; x++) {
@@ -678,6 +765,7 @@ window.STUDIO.bg = (function () {
     const max = Math.max(r, g, b), min = Math.min(r, g, b);
     const sat = max === 0 ? 0 : (max - min) / max;
     const light = (max + min) / 2 / 255;
+    if (max < 70) return 'أسود';
     if (sat < 0.12) {
       if (light < 0.18) return 'أسود';
       if (light < 0.45) return 'رمادي غامق';
@@ -716,44 +804,13 @@ window.STUDIO.bg = (function () {
 </script>
 <script>
 /* compose.js */
-/* التركيب التجريبي (stub) — بيرسم لقطة استوديو من القطعة المقصوصة على مانيكان،
-   عشان الفلو كله يبقى قابل للتجربة من غير مفتاح. ده مش توليد ذكاء اصطناعي:
-   تركيب محلي وعليه علامة "معاينة" عشان محدش يفتكره صورة نهائية. */
+/* التركيب التجريبي (stub) — بيعرض القطعة نفسها بحجمها الصح على خلفية استوديو،
+   بظل ناعم، وعليه علامة «معاينة» صغيرة. مفيش موديل مرسوم هنا: الموديل بيتولّد
+   بGemini لما المفتاح يتحط. ده عرض للقطعة والقص والخلفية بس. */
 window.STUDIO = window.STUDIO || {};
 
 window.STUDIO.compose = (function () {
   const D = window.STUDIO.DEFAULTS;
-
-  function shade(hex, amount) {
-    const n = parseInt(hex.slice(1), 16);
-    const r = Math.min(255, Math.max(0, ((n >> 16) & 255) + amount));
-    const g = Math.min(255, Math.max(0, ((n >> 8) & 255) + amount));
-    const b = Math.min(255, Math.max(0, (n & 255) + amount));
-    return 'rgb(' + r + ',' + g + ',' + b + ')';
-  }
-
-  function mix(hex, grey, t) {
-    const n = parseInt(hex.slice(1), 16);
-    const r = ((n >> 16) & 255) * (1 - t) + grey * t;
-    const g = ((n >> 8) & 255) * (1 - t) + grey * t;
-    const b = (n & 255) * (1 - t) + grey * t;
-    return 'rgb(' + Math.round(r) + ',' + Math.round(g) + ',' + Math.round(b) + ')';
-  }
-
-  function roundRect(ctx, x, y, w, h, r) {
-    const rr = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
-    ctx.beginPath();
-    ctx.moveTo(x + rr, y);
-    ctx.lineTo(x + w - rr, y);
-    ctx.quadraticCurveTo(x + w, y, x + w, y + rr);
-    ctx.lineTo(x + w, y + h - rr);
-    ctx.quadraticCurveTo(x + w, y + h, x + w - rr, y + h);
-    ctx.lineTo(x + rr, y + h);
-    ctx.quadraticCurveTo(x, y + h, x, y + h - rr);
-    ctx.lineTo(x, y + rr);
-    ctx.quadraticCurveTo(x, y, x + rr, y);
-    ctx.closePath();
-  }
 
   function drawBackdrop(ctx, w, h, backdrop) {
     if (backdrop === 'street') {
@@ -778,230 +835,77 @@ window.STUDIO.compose = (function () {
       return;
     }
     const base = backdrop === 'grey' ? ['#A6A6AC', '#6E6E77'] : ['#FAFAF7', '#DFDFDA'];
-    const g = ctx.createRadialGradient(w * 0.42, h * 0.3, w * 0.04, w * 0.5, h * 0.5, Math.max(w, h) * 0.8);
+    const g = ctx.createRadialGradient(w * 0.42, h * 0.3, w * 0.04, w * 0.5, h * 0.52, Math.max(w, h) * 0.8);
     g.addColorStop(0, base[0]);
     g.addColorStop(1, base[1]);
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
   }
 
-  /* ---------- المانيكان ---------- */
-  function poseParams(pose) {
-    if (pose === 'hands') return { armAngle: 6, handLift: 0.42, legSpread: 0.012, turn: 0 };
-    if (pose === 'walk') return { armAngle: 12, handLift: 0.1, legSpread: 0.045, turn: 0 };
-    if (pose === 'side') return { armAngle: 8, handLift: 0.1, legSpread: 0.012, turn: 0.8 };
-    return { armAngle: 10, handLift: 0.05, legSpread: 0.016, turn: 0 };
+  /* مقاس القطعة في الإطار: بتملأ الإطار بنسبة محترمة، وبتتحط في النص */
+  const FILL = { full: 0.8, half: 0.9, detail: 0.86, reels: 0.64 };
+
+  function fitBox(cutout, w, h, shotId, squeeze) {
+    const factor = FILL[shotId] || 0.8;
+    const maxW = w * 0.8 * (squeeze || 1);
+    const maxH = h * factor;
+    const scale = Math.min(maxW / cutout.width, maxH / cutout.height);
+    const gw = cutout.width * scale;
+    const gh = cutout.height * scale;
+    return { x: (w - gw) / 2, y: (h - gh) / 2, w: gw, h: gh };
   }
 
-  function drawMannequin(ctx, w, h, opts) {
-    const pose = poseParams(opts.pose);
-    const heightK = [0.94, 1, 1.05][opts.heightFactor === undefined ? 1 : opts.heightFactor] || 1;
-    const skin = opts.skinHex || '#D2A177';
-    const bodyColor = mix(skin, 176, 0.72);
-    const darkColor = mix(skin, 128, 0.78);
-
-    const cx = w / 2;
-    const footY = h * 0.9;
-    const k = heightK;
-
-    /* هندسة أساسية */
-    const headR = w * 0.049;
-    const headCy = h * 0.115;
-    const shoulderY = headCy + headR * 2.25;
-    const shoulderW = w * 0.112;
-    const hipY = h * 0.535;
-    const torsoH = hipY - shoulderY;
-    const kneeY = h * 0.715;
-    const ankleY = h * 0.875;
-
-    const geo = { cx, shoulderY, shoulderW, hipY, torsoH, headR, headCy, ankleY, kneeY };
-
-    /* ظل على الأرض */
-    const shadow = ctx.createRadialGradient(cx, footY, w * 0.02, cx, footY, w * 0.33);
-    shadow.addColorStop(0, 'rgba(0,0,0,0.30)');
-    shadow.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = shadow;
-    ctx.beginPath();
-    ctx.ellipse(cx, footY, w * 0.31, h * 0.042, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    /* المانيكان على كانفس منفصل عشان الإضاءة تتطبق عليه لوحده */
-    const tmp = document.createElement('canvas');
-    tmp.width = w; tmp.height = h;
-    const t = tmp.getContext('2d');
-
-    t.save();
-    /* تحجيم الطول والالتفاف */
-    t.translate(cx, footY);
-    t.scale(k * (1 - pose.turn * 0.22), k);
-    t.translate(-cx, -footY);
-
-    t.fillStyle = bodyColor;
-
-    /* رقبة */
-    roundRect(t, cx - w * 0.021, headCy + headR * 0.85, w * 0.042, headR * 1.35, w * 0.012);
-    t.fill();
-
-    /* رأس */
-    t.beginPath();
-    t.ellipse(cx, headCy, headR * 0.92, headR * 1.06, 0, 0, Math.PI * 2);
-    t.fill();
-
-    /* رأس المانيكان أملس بدون شعر — الشكل يبقى واضح إنه مانيكان عرض */
-    t.fillStyle = darkColor;
-    t.beginPath();
-    t.ellipse(cx, headCy - headR * 0.55, headR * 0.72, headR * 0.42, 0, Math.PI, Math.PI * 2);
-    t.fill();
-
-    /* جسم: أكتاف مسحوبة لتحت بخط منحني */
-    t.fillStyle = bodyColor;
-    t.beginPath();
-    t.moveTo(cx - shoulderW, shoulderY + torsoH * 0.06);
-    t.quadraticCurveTo(cx - shoulderW * 1.04, shoulderY, cx - shoulderW * 0.62, shoulderY - torsoH * 0.015);
-    t.quadraticCurveTo(cx, shoulderY - torsoH * 0.045, cx + shoulderW * 0.62, shoulderY - torsoH * 0.015);
-    t.quadraticCurveTo(cx + shoulderW * 1.04, shoulderY, cx + shoulderW, shoulderY + torsoH * 0.06);
-    t.quadraticCurveTo(cx + shoulderW * 0.92, hipY - torsoH * 0.18, cx + shoulderW * 0.74, hipY);
-    t.lineTo(cx - shoulderW * 0.74, hipY);
-    t.quadraticCurveTo(cx - shoulderW * 0.92, hipY - torsoH * 0.18, cx - shoulderW, shoulderY + torsoH * 0.06);
-    t.closePath();
-    t.fill();
-
-    /* حوض */
-    roundRect(t, cx - shoulderW * 0.8, hipY - torsoH * 0.06, shoulderW * 1.6, torsoH * 0.2, w * 0.03);
-    t.fill();
-
-    /* رجلين */
-    const legW = w * 0.058;
-    const gap = w * (0.028 + pose.legSpread);
-    [-1, 1].forEach((dir) => {
-      const topX = cx + dir * (gap / 2 + legW * 0.5);
-      t.beginPath();
-      t.moveTo(topX - legW * 0.52, hipY - torsoH * 0.02);
-      t.quadraticCurveTo(topX - legW * 0.5, kneeY, topX - legW * 0.4, ankleY);
-      t.lineTo(topX + legW * 0.4, ankleY);
-      t.quadraticCurveTo(topX + legW * 0.5, kneeY, topX + legW * 0.52, hipY - torsoH * 0.02);
-      t.closePath();
-      t.fill();
-      /* قدم */
-      t.fillStyle = darkColor;
-      roundRect(t, topX - legW * 0.42, ankleY - h * 0.004, legW * 0.9, h * 0.022, h * 0.01);
-      t.fill();
-      t.fillStyle = bodyColor;
-    });
-
-    /* ذراعين: من الكتف لتحت بزاوية بسيطة، ومش مستقيمين زي T */
-    const armW = w * 0.049;
-    [-1, 1].forEach((dir) => {
-      const sx = cx + dir * shoulderW * 0.93;
-      const sy = shoulderY + torsoH * 0.02;
-      const a = (pose.armAngle * Math.PI) / 180;
-      const len = torsoH * (1 - pose.handLift * 0.5) + h * 0.1;
-      const ex = sx + dir * Math.sin(a) * len * 0.55;
-      const ey = sy + Math.cos(a) * len;
-      t.save();
-      t.translate(sx, sy);
-      t.rotate(Math.atan2(ey - sy, ex - sx) - Math.PI / 2);
-      roundRect(t, -armW / 2, 0, armW, Math.hypot(ex - sx, ey - sy), armW * 0.5);
-      t.fill();
-      t.restore();
-      /* كف */
-      t.save();
-      t.translate(ex, ey + armW * 0.3);
-      t.rotate(Math.atan2(ey - sy, ex - sx) - Math.PI / 2);
-      t.beginPath();
-      t.ellipse(0, armW * 0.35, armW * 0.4, armW * 0.55, 0, 0, Math.PI * 2);
-      t.fill();
-      t.restore();
-    });
-
-    t.restore();
-
-    /* إضاءة استوديو على المانيكان */
-    t.globalCompositeOperation = 'source-atop';
-    const light = t.createLinearGradient(w * 0.15, 0, w * 0.95, h * 0.8);
-    light.addColorStop(0, 'rgba(255,255,255,0.30)');
-    light.addColorStop(0.45, 'rgba(255,255,255,0.02)');
-    light.addColorStop(1, 'rgba(0,0,0,0.22)');
-    t.fillStyle = light;
-    t.fillRect(0, 0, w, h);
-    t.globalCompositeOperation = 'source-over';
-
-    ctx.drawImage(tmp, 0, 0);
-    return geo;
-  }
-
-  /* ---------- القطعة ---------- */
-  function garmentBox(geo, cutout, w, h, angleDeg) {
+  function drawGarment(ctx, cutout, w, h, shotId, angleDeg) {
     const a = ((angleDeg || 0) * Math.PI) / 180;
-    const squeeze = 0.4 + 0.6 * Math.abs(Math.cos(a));
-    const ratio = cutout.height / cutout.width;
-    const isBottom = ratio > 1.25;
-    let targetH, topY, maxW;
-    if (isBottom) {
-      targetH = (geo.ankleY - geo.hipY) * 1.0;
-      topY = geo.hipY - geo.torsoH * 0.07;
-      maxW = geo.shoulderW * 2.5;
-    } else {
-      topY = geo.shoulderY - geo.torsoH * 0.05;
-      targetH = (geo.hipY + geo.torsoH * 0.2) - topY;
-      maxW = geo.shoulderW * 2.85;
-    }
-    let targetW = targetH * (cutout.width / cutout.height) * squeeze;
-    if (targetW > maxW) {
-      targetW = maxW;
-      targetH = targetW * (cutout.height / cutout.width) / squeeze;
-    }
-    const x = geo.cx - targetW / 2 + Math.sin(a) * geo.shoulderW * 0.5;
-    return { x, y: topY, w: targetW, h: targetH, isBottom };
-  }
+    const squeeze = 0.45 + 0.55 * Math.abs(Math.cos(a));
+    const box = fitBox(cutout, w, h, shotId, squeeze);
+    const x = box.x + Math.sin(a) * box.w * 0.12;
 
-  function drawGarment(ctx, geo, cutout, w, h, angleDeg) {
-    if (!cutout) return null;
-    const box = garmentBox(geo, cutout, w, h, angleDeg);
-
-    /* ظل ناعم */
+    /* ظل ناعم تحت القطعة */
     ctx.save();
     ctx.globalAlpha = 0.3;
-    ctx.filter = 'blur(16px)';
-    ctx.drawImage(cutout, box.x + w * 0.006, box.y + h * 0.008, box.w, box.h);
+    ctx.filter = 'blur(' + Math.round(Math.min(w, h) * 0.03) + 'px)';
+    ctx.drawImage(cutout, x + box.w * 0.03, box.y + box.h * 0.05, box.w, box.h);
     ctx.filter = 'none';
     ctx.globalAlpha = 1;
-    ctx.drawImage(cutout, box.x, box.y, box.w, box.h);
+    ctx.drawImage(cutout, x, box.y, box.w, box.h);
 
+    /* دوران: الجنب البعيد أغمق شوية */
     if (angleDeg) {
-      const a = (angleDeg * Math.PI) / 180;
-      const g = ctx.createLinearGradient(box.x, 0, box.x + box.w, 0);
+      const g = ctx.createLinearGradient(x, 0, x + box.w, 0);
       const fromLeft = Math.cos(a) >= 0;
       g.addColorStop(fromLeft ? 0 : 1, 'rgba(0,0,0,0)');
-      g.addColorStop(fromLeft ? 1 : 0, 'rgba(0,0,0,0.38)');
+      g.addColorStop(fromLeft ? 1 : 0, 'rgba(0,0,0,0.4)');
       ctx.globalCompositeOperation = 'source-atop';
       ctx.fillStyle = g;
-      ctx.fillRect(box.x, box.y, box.w, box.h);
+      ctx.fillRect(x, box.y, box.w, box.h);
       ctx.globalCompositeOperation = 'source-over';
     }
     ctx.restore();
-    return box;
-  }
-
-  function watermark(ctx, w, h, text) {
-    ctx.save();
-    ctx.translate(w / 2, h * 0.88);
-    ctx.rotate(-Math.PI / 10);
-    ctx.globalAlpha = 0.45;
-    ctx.fillStyle = 'rgba(20,20,20,0.65)';
-    ctx.font = '700 ' + Math.round(w * 0.045) + 'px Tajawal, system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText(text, 0, 0);
-    ctx.restore();
+    return { x, y: box.y, w: box.w, h: box.h };
   }
 
   function grain(ctx, w, h) {
     ctx.save();
-    ctx.globalAlpha = 0.045;
-    for (let i = 0; i < 900; i++) {
+    ctx.globalAlpha = 0.04;
+    for (let i = 0; i < 800; i++) {
       ctx.fillStyle = i % 2 ? '#fff' : '#000';
       ctx.fillRect(Math.random() * w, Math.random() * h, 1.4, 1.4);
     }
+    ctx.restore();
+  }
+
+  function marks(ctx, w, h) {
+    const small = Math.max(11, Math.round(w * 0.028));
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.globalAlpha = 0.55;
+    ctx.fillStyle = 'rgba(30,30,30,0.85)';
+    ctx.font = '700 ' + small + 'px Tajawal, system-ui, sans-serif';
+    ctx.fillText('معاينة', w / 2, h - small * 1.9);
+    ctx.globalAlpha = 0.42;
+    ctx.font = '500 ' + Math.round(small * 0.86) + 'px Tajawal, system-ui, sans-serif';
+    ctx.fillText('الموديل بيتولّد بالمفتاح', w / 2, h - small * 0.75);
     ctx.restore();
   }
 
@@ -1013,23 +917,23 @@ window.STUDIO.compose = (function () {
     const w = c.width, h = c.height;
 
     drawBackdrop(ctx, w, h, opts.backdrop);
-    const geo = drawMannequin(ctx, w, h, opts.model);
-    const box = drawGarment(ctx, geo, opts.cutout, w, h, opts.angle || 0);
+    const box = drawGarment(ctx, opts.cutout, w, h, shot.id, opts.angle || 0);
 
-    if (shot.id === 'detail' && box) {
+    /* التفصيلة: بنزوّم على نص القطعة العلوي */
+    if (shot.id === 'detail') {
       const zoom = document.createElement('canvas');
       zoom.width = w; zoom.height = h;
       const z = zoom.getContext('2d');
-      const srcW = Math.min(w, box.w * 1.5);
+      const srcW = Math.min(w, box.w * 0.55);
       const srcH = srcW * (h / w);
       const sx = box.x + box.w / 2 - srcW / 2;
-      const sy = Math.max(0, box.y - srcH * 0.12);
+      const sy = Math.max(0, box.y + box.h * 0.18 - srcH / 2);
       z.drawImage(c, sx, sy, srcW, srcH, 0, 0, w, h);
       ctx.drawImage(zoom, 0, 0);
     }
 
     grain(ctx, w, h);
-    if (opts.watermark !== false) watermark(ctx, w, h, 'معاينة');
+    if (opts.watermark !== false) marks(ctx, w, h);
     return c;
   }
 
@@ -1318,34 +1222,66 @@ window.STUDIO.gen = (function () {
 
   /* ---------------- capture ---------------- */
   function demoGarmentFile() {
-    /* قطعة تجريبية: بنطلون أسود على سطح فاتح — بنرسمها عشان الفلو يتجرب من غير صورة */
+    /* قطعة تجريبية: هودي أسود على سرير فاتح — بنرسمها عشان الفلو يتجرب من غير صورة */
     const c = document.createElement('canvas');
-    c.width = 1000; c.height = 1000;
+    c.width = 1100; c.height = 1100;
     const ctx = c.getContext('2d');
-    const g = ctx.createLinearGradient(0, 0, 0, 1000);
-    g.addColorStop(0, '#F4F2EC'); g.addColorStop(1, '#E8E5DC');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, 1000, 1000);
-    ctx.fillStyle = '#111114';
+    const g = ctx.createLinearGradient(0, 0, 400, 1100);
+    g.addColorStop(0, '#F6F3EC'); g.addColorStop(0.5, '#EFEBE2'); g.addColorStop(1, '#E6E1D6');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 1100, 1100);
+
+    /* جسم الهودي */
+    ctx.fillStyle = '#141418';
     ctx.beginPath();
-    ctx.moveTo(370, 200); ctx.lineTo(630, 200);
-    ctx.quadraticCurveTo(655, 200, 655, 232);
-    ctx.lineTo(650, 830); ctx.quadraticCurveTo(649, 862, 615, 862);
-    ctx.lineTo(548, 862); ctx.quadraticCurveTo(516, 862, 514, 828);
-    ctx.lineTo(504, 470); ctx.lineTo(496, 470); ctx.lineTo(486, 470);
-    ctx.lineTo(476, 828); ctx.quadraticCurveTo(474, 862, 442, 862);
-    ctx.lineTo(375, 862); ctx.quadraticCurveTo(341, 862, 340, 830);
-    ctx.lineTo(345, 232); ctx.quadraticCurveTo(345, 200, 370, 200);
-    ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#1B1B1F'; ctx.fillRect(345, 200, 310, 44);
-    ctx.strokeStyle = '#2E2E36'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(500, 244); ctx.lineTo(500, 470); ctx.stroke();
-    ctx.fillStyle = '#C9CDD4';
-    ctx.beginPath(); ctx.arc(488, 278, 7, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(512, 278, 7, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#F1F1EE';
-    ctx.font = '700 26px system-ui, sans-serif';
-    ctx.fillText('TZ', 462, 640);
-    return new Promise((resolve) => c.toBlob((b) => resolve(new File([b], 'demo-pants.png', { type: 'image/png' })), 'image/png'));
+    ctx.moveTo(390, 250);
+    ctx.quadraticCurveTo(310, 262, 268, 330);   /* الكتف الشمال */
+    ctx.lineTo(210, 470);                        /* الكم */
+    ctx.lineTo(250, 500);
+    ctx.lineTo(300, 400);
+    ctx.lineTo(300, 880);                        /* الجنب */
+    ctx.quadraticCurveTo(300, 910, 330, 910);
+    ctx.lineTo(770, 910);
+    ctx.quadraticCurveTo(800, 910, 800, 880);
+    ctx.lineTo(800, 400);
+    ctx.lineTo(850, 500);
+    ctx.lineTo(890, 470);
+    ctx.lineTo(832, 330);
+    ctx.quadraticCurveTo(790, 262, 710, 250);
+    ctx.quadraticCurveTo(550, 300, 390, 250);
+    ctx.closePath();
+    ctx.fill();
+
+    /* الكابوش */
+    ctx.fillStyle = '#1A1A1F';
+    ctx.beginPath();
+    ctx.moveTo(390, 250);
+    ctx.quadraticCurveTo(550, 150, 710, 250);
+    ctx.quadraticCurveTo(690, 350, 550, 360);
+    ctx.quadraticCurveTo(410, 350, 390, 250);
+    ctx.closePath();
+    ctx.fill();
+
+    /* جيب الكنغر */
+    ctx.fillStyle = '#191920';
+    ctx.beginPath();
+    ctx.moveTo(360, 690);
+    ctx.lineTo(740, 690);
+    ctx.quadraticCurveTo(720, 830, 550, 840);
+    ctx.quadraticCurveTo(380, 830, 360, 690);
+    ctx.closePath();
+    ctx.fill();
+
+    /* خيط الرقبة والكابوش */
+    ctx.strokeStyle = '#2C2C34'; ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(400, 330); ctx.quadraticCurveTo(550, 395, 700, 330);
+    ctx.stroke();
+
+    /* اللوجو */
+    ctx.fillStyle = '#F2F2EE';
+    ctx.font = '700 34px system-ui, sans-serif';
+    ctx.fillText('TZ', 500, 620);
+    return new Promise((resolve) => c.toBlob((b) => resolve(new File([b], 'demo-hoodie.png', { type: 'image/png' })), 'image/png'));
   }
 
   async function processFile(file) {
@@ -1448,7 +1384,7 @@ window.STUDIO.gen = (function () {
       $('#resultTitle').textContent = res.mode === 'direct' ? 'الصور جاهزة' : 'الصور التجريبية جاهزة';
       $('#resultSub').textContent = res.mode === 'direct'
         ? 'أربع لقطات من نفس القطعة. نزّل اللي يناسبك أو لف الموديل ٣٦٠°.'
-        : 'الموديل هنا مانيكان تجريبي، والصور عليها علامة «معاينة». نفس الفلو بالظبط اللي هيشتغل بموديل حقيقي لما المفتاح يتحط.';
+        : 'القطعة على خلفية الاستوديو بحجمها الصح. الموديل بيتولّد بالمفتاح — دي معاينة للقطعة والخلفية والمقاسات.';
       if (freeLeft() > 0) { S.store.set('freeLeft', 0); refreshBadge(); }
       if (res.mode === 'stub') toast('دي معاينة تجريبية — التوليد الحقيقي محتاج المفتاح');
     } catch (e) {
@@ -1492,7 +1428,7 @@ window.STUDIO.gen = (function () {
       renderSpin();
       $('#spinHint').textContent = res.mode === 'direct'
         ? 'الزوايا دي متولّدة من نفس الصورة الأمامية عشان الموديل والقطعة يفضلوا نفس الحاجة.'
-        : 'الزوايا دي محاكاة للعرض بس (وضع تجريبي). التوليد الحقيقي بيطلّع ١٢ زاوية من نفس الصورة.';
+        : 'دي معاينة دوران للقطعة (وضع تجريبي). الموديل الحقيقي بيتولّد بنفس الطريقة لما المفتاح يتحط.';
     } catch (e) {
       $('#spinHint').textContent = 'الزوايا مش جاهزة: ' + e.message;
     }
