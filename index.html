@@ -445,7 +445,8 @@ window.STUDIO = window.STUDIO || {};
 
 window.STUDIO.DEFAULTS = {
   MODE: 'stub',
-  PROXY_URL: '',            /* عنوان الدالة اللي بتحتفظ بالمفتاح على السيرفر */
+  PROXY_URL: 'https://xtbwgxdxrzkqzsdgdiva.supabase.co/functions/v1/studio-generate',
+  ANON_KEY: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inh0YndneGR4cnprcXpzZGdkaXZhIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYwMzkyMzUsImV4cCI6MjExMTYxNTIzNX0.mRxkFxXpGwlimfSvKoTHdPwpnnTAaKU8jyPYj8QPf28',            /* عنوان الدالة اللي بتحتفظ بالمفتاح على السيرفر */
   MODEL: 'gemini-3.1-flash-lite-image',
   MODEL_FALLBACKS: ['gemini-3.1-flash-lite-image', 'gemini-2.5-flash-image', 'gemini-3.1-flash-image'],
   API: 'https://generativelanguage.googleapis.com/v1beta/models/',
@@ -1202,7 +1203,11 @@ window.STUDIO.gen = (function () {
     };
     const res = await fetch(s.PROXY_URL, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': D.ANON_KEY,
+        'Authorization': 'Bearer ' + D.ANON_KEY
+      },
       body: JSON.stringify(body)
     });
     const json = await res.json().catch(() => ({}));
@@ -1232,7 +1237,7 @@ window.STUDIO.gen = (function () {
   async function testBackend() {
     const s = window.STUDIO.settings();
     if (!s.PROXY_URL) throw new Error('عنوان الدالة مش مضبوط');
-    const res = await fetch(s.PROXY_URL, { method: 'GET' });
+    const res = await fetch(s.PROXY_URL, { method: 'GET', headers: { 'apikey': D.ANON_KEY, 'Authorization': 'Bearer ' + D.ANON_KEY } });
     const j = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(j.error || ('HTTP ' + res.status));
     return j;
