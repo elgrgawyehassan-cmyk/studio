@@ -1133,10 +1133,10 @@ window.STUDIO.gen = (function () {
     street: 'an ordinary Egyptian city street at midday, shallow depth of field with the background softly blurred'
   };
   const SHOT = {
-    full: 'Full body shot, head to shoes, the whole outfit visible, vertical 3:4 framing.',
-    half: 'Half body shot from the waist up, vertical 4:5 framing.',
-    detail: 'Extreme close-up detail shot of the garment waistband, front fly and stitching, square 1:1 framing.',
-    reels: 'Full body shot with generous headroom and space at the bottom for captions, vertical 9:16 framing.'
+    full: 'Full body photograph of the model standing, head to shoes and both feet inside the frame, the whole outfit visible, vertical 3:4 framing.',
+    half: 'Half body photograph from the waist up, the garment filling most of the frame, vertical 4:5 framing.',
+    detail: 'Close-up photograph of the garment chest area: the logo, the stitching and the fabric weave, filling the frame, square 1:1 framing.',
+    reels: 'Full body photograph with generous space above the head and below the shoes for captions, vertical 9:16 framing.'
   };
 
   function garmentRules() {
@@ -1144,6 +1144,7 @@ window.STUDIO.gen = (function () {
       'The attached image is the exact garment the model must wear. It is the authoritative reference.',
       'Keep its real colour, fabric texture, cut, seams, stitching, hardware and any logo exactly as photographed. Do not redesign it, do not add or remove details, do not change the colour.',
       'The model wears this garment as the main visible piece.',
+      'Name every feature of the garment out loud in the photograph: the hood, the drawstrings, the pockets, the cuffs, the collar, the waistband - whatever the reference shows - and keep each one exactly as it is. Do not turn it into another kind of garment.',
       'If the garment leaves parts of the body uncovered, add a plain neutral base layer (a plain white or beige t-shirt and plain shorts) so the model is always dressed.',
       'Never show nudity, never imply nudity, never show underwear that is not the product itself.',
       'No extra clothing items, no accessories, no text, no watermark, no added logos.'
@@ -1189,6 +1190,24 @@ window.STUDIO.gen = (function () {
   /* ---------- الباك إند ----------
      الصفحة مبتحملش أي مفتاح. بتبعت الصورة والبرومبت لدالة صغيرة على السيرفر،
      والدالة هي اللي بتنده Gemini بمفتاحها اللي في متغيرات البيئة. */
+  /* الصورة اللي بتتبعت للموديل: القطعة على خلفية بيضا بنسبة الكادر المطلوب،
+     عشان الموديل يرسم الجسم كامل في نفس النسبة */
+  function refCanvasFor(shot, cutout, backdrop) {
+    const W = 768;
+    const H = Math.round(W * shot.h / shot.w);
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const ctx = c.getContext('2d');
+    const tone = backdrop === 'grey' ? '#d9d9d6' : '#f5f5f3';
+    ctx.fillStyle = tone; ctx.fillRect(0, 0, W, H);
+    const m = 0.88;
+    const s2 = Math.min((W * m) / cutout.width, (H * m) / cutout.height);
+    const w = cutout.width * s2, h = cutout.height * s2;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(cutout, (W - w) / 2, (H - h) / 2, w, h);
+    return c;
+  }
+
   function canvasToBase64(canvas) {
     return canvas.toDataURL('image/png').split(',')[1];
   }
@@ -1250,7 +1269,8 @@ window.STUDIO.gen = (function () {
       const out = [];
       for (const shot of D.SHOTS) {
         const text = prompt({ model: opts.model, backdrop: opts.backdrop, shot });
-        const b64 = await callBackend(text, [opts.cutout]);
+        const ref = refCanvasFor(shot, opts.cutout, opts.backdrop);
+        const b64 = await callBackend(text, [ref]);
         out.push({ shot, canvas: await base64ToCanvas(b64) });
       }
       return { mode: 'proxy', shots: out };
@@ -1265,18 +1285,7 @@ window.STUDIO.gen = (function () {
   async function generateSpin(opts) {
     const s = window.STUDIO.settings();
     const n = D.SPIN_FRAMES;
-    if (s.MODE === 'proxy') {
-      const front = opts.front;
-      const frames = [];
-      for (let i = 0; i < n; i++) {
-        const angle = Math.round((i * 360) / n);
-        const text = spinPrompt(opts, angle);
-        const refs = i === 0 ? [front] : [front, frames[i - 1].canvas];
-        const b64 = await callBackend(text, refs);
-        frames.push({ angle, canvas: await base64ToCanvas(b64) });
-      }
-      return { mode: 'proxy', frames };
-    }
+    /* اللفة 12 كادر مش ممكنة على الموديل المجاني (12 نداء متتالي)، فبتفضل على القطعة نفسها */
     const fullShot = D.SHOTS[0];
     const canvases = window.STUDIO.compose.spinFrames({ cutout: opts.cutout, shot: fullShot, model: renderModel(opts.model), backdrop: opts.backdrop });
     return { mode: 'stub', frames: canvases.map((canvas, i) => ({ angle: Math.round((i * 360) / n), canvas })) };
