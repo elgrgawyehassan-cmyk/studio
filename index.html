@@ -267,8 +267,8 @@ input[type=password]{direction:ltr;text-align:left}
               </div>
             </div>
             <label class="field">
-              <span>حساسية فصل الخلفية <b id="tolVal">40</b></span>
-              <input type="range" id="tolRange" min="12" max="90" value="40" />
+              <span>حساسية فصل الخلفية <b id="tolVal">62</b></span>
+              <input type="range" id="tolRange" min="12" max="95" value="62" />
             </label>
             <p class="hint" id="cutHint">لو فضل جزء من الخلفية، قلّل الحساسية. لو القطعة اتقصّت، زوّدها.</p>
           </div>
@@ -572,20 +572,68 @@ window.STUDIO.bg = (function () {
     return [med(samples.map(s => s[0])), med(samples.map(s => s[1])), med(samples.map(s => s[2]))];
   }
 
+  /* جيوب خلفية محصورة جوّه القطعة (زي الفراغ بين الكم والجسم): الفلود مش بيوصلها
+     فبتفضل لازقة بلون الشرشف. بنشيل أي بكسل لونه أقرب للخلفية منه للقطعة،
+     وبنشيل الجزر الصغيرة عشان ما نأكلش تفاصيل القطعة. */
+  function clearBackgroundPockets(d, alpha, w, h, bg, fg, tol) {
+    const n = w * h;
+    const limit = tol * 2.4;
+    const cand = new Uint8Array(n);
+    for (let p = 0; p < n; p++) {
+      if (alpha[p] < 128) continue;
+      const i = p * 4;
+      const c = [d[i], d[i + 1], d[i + 2]];
+      const toBg = dist(c, bg);
+      const toFg = dist(c, fg);
+      const neutralGarment = Math.abs(fg[0] - fg[2]) < 16;
+      const warmShadow = neutralGarment && (c[0] - c[2] > 13) && c[0] > 55 && toBg < toFg * 1.8;
+      if ((toBg <= limit && toBg < toFg) || warmShadow) cand[p] = 1;
+    }
+    const seen = new Uint8Array(n);
+    const stack = new Int32Array(n);
+    const minArea = Math.max(400, Math.round(n * 0.0006));
+    for (let start = 0; start < n; start++) {
+      if (!cand[start] || seen[start]) continue;
+      let sp = 0;
+      const comp = [];
+      stack[sp++] = start;
+      seen[start] = 1;
+      while (sp > 0) {
+        const p = stack[--sp];
+        comp.push(p);
+        const x = p % w;
+        const y = (p - x) / w;
+        const push = (q) => { if (cand[q] && !seen[q]) { seen[q] = 1; stack[sp++] = q; } };
+        if (x > 0) push(p - 1);
+        if (x < w - 1) push(p + 1);
+        if (y > 0) push(p - w);
+        if (y < h - 1) push(p + w);
+      }
+      if (comp.length >= minArea) {
+        for (let k = 0; k < comp.length; k++) alpha[comp[k]] = 0;
+      }
+    }
+    return alpha;
+  }
+
   /* بياكل الهالة اللي بتفضل حوالين القطعة: بنمشي من الحرف لجوّه، وأي بكسل
      لونه أقرب للخلفية منه للقطعة بيتشال. القطعة نفسها مش بتتأثر. */
   function eatFringe(d, alpha, w, h, bg, tol) {
-    /* لون القطعة الغالب من البكسلات اللي فضلت */
-    let sr = 0, sg = 0, sb = 0, n = 0;
-    for (let p = 0; p < w * h; p += 3) {
-      if (alpha[p] < 128) continue;
-      const i = p * 4;
-      sr += d[i]; sg += d[i + 1]; sb += d[i + 2]; n++;
+    /* لون القطعة: وسيط عيّنات من نص القطعة، أدق من المتوسط */
+    const rs = [], gs = [], bs = [];
+    for (let y = Math.floor(h * 0.25); y < h * 0.75; y += 2) {
+      for (let x = Math.floor(w * 0.25); x < w * 0.75; x += 2) {
+        const p = y * w + x;
+        if (alpha[p] < 200) continue;
+        const i = p * 4;
+        rs.push(d[i]); gs.push(d[i + 1]); bs.push(d[i + 2]);
+      }
     }
-    if (!n) return alpha;
-    const fg = [sr / n, sg / n, sb / n];
-    const limit = tol * 2.2;
-    for (let pass = 0; pass < 12; pass++) {
+    if (!rs.length) return alpha;
+    const med = (arr) => arr.slice().sort((a, b) => a - b)[Math.floor(arr.length / 2)];
+    const fg = [med(rs), med(gs), med(bs)];
+    const limit = tol * 2.9;
+    for (let pass = 0; pass < 22; pass++) {
       const kill = [];
       for (let y = 1; y < h - 1; y++) {
         for (let x = 1; x < w - 1; x++) {
@@ -599,13 +647,76 @@ window.STUDIO.bg = (function () {
           const c = [d[i], d[i + 1], d[i + 2]];
           const toBg = dist(c, bg);
           const toFg = dist(c, fg);
-          if (toBg <= limit && toBg < toFg * 0.9) kill.push(p);
+          if (toBg <= limit && toBg < toFg) kill.push(p);
         }
       }
       if (!kill.length) break;
       for (let k = 0; k < kill.length; k++) alpha[kill[k]] = 0;
     }
     return alpha;
+  }
+
+  /* هالة ظل الشرشف بتبقى دافية (أحمر أكبر من أزرق) والقطعة الغامقة محايدة.
+     بنشيل الدافي الملزوق بالحرف بس لما القطعة نفسها محايدة، عشان ما نأكلش
+     قطعة ملوّنة. */
+  function eatWarmFringe(d, alpha, w, h, bg, fg, tol) {
+    if (Math.abs(fg[0] - fg[2]) > 16) return alpha;
+    const limit = tol * 4.2;
+    for (let pass = 0; pass < 6; pass++) {
+      const kill = [];
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const p = y * w + x;
+          if (alpha[p] < 128) continue;
+          const near =
+            alpha[p - 1] < 40 || alpha[p + 1] < 40 || alpha[p - w] < 40 || alpha[p + w] < 40 ||
+            alpha[p - w - 1] < 40 || alpha[p - w + 1] < 40 || alpha[p + w - 1] < 40 || alpha[p + w + 1] < 40;
+          if (!near) continue;
+          const i = p * 4;
+          const r = d[i], g = d[i + 1], b = d[i + 2];
+          if (r - b < 13 || r < 55) continue;
+          const c = [r, g, b];
+          if (dist(c, bg) <= limit && dist(c, bg) < dist(c, fg) * 1.8) kill.push(p);
+        }
+      }
+      if (!kill.length) break;
+      for (let k = 0; k < kill.length; k++) alpha[kill[k]] = 0;
+    }
+    return alpha;
+  }
+
+  /* بنسحب لون القطعة نفسه على حلقة الحرف: أي ريم فاتح أو رمادي بيختفي،
+     واللون بيبقى لون القطعة مش خليط مع الخلفية. */
+  function pullEdgeColour(d, alpha, w, h) {
+    for (let pass = 0; pass < 3; pass++) {
+      const updates = [];
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const p = y * w + x;
+          if (alpha[p] < 128) continue;
+          const nb = [p - 1, p + 1, p - w, p + w, p - w - 1, p - w + 1, p + w - 1, p + w + 1];
+          let isEdge = false;
+          let r = 0, g = 0, b = 0, n = 0;
+          for (let k = 0; k < 8; k++) {
+            const q = nb[k];
+            if (alpha[q] < 128) { isEdge = true; continue; }
+            const edgeQ = alpha[q - 1] < 128 || alpha[q + 1] < 128 || alpha[q - w] < 128 || alpha[q + w] < 128;
+            if (edgeQ) continue;
+            const i = q * 4;
+            r += d[i]; g += d[i + 1]; b += d[i + 2]; n++;
+          }
+          if (!isEdge || n === 0) continue;
+          updates.push([p, Math.round(r / n), Math.round(g / n), Math.round(b / n)]);
+        }
+      }
+      if (!updates.length) break;
+      for (let k = 0; k < updates.length; k++) {
+        const [p, r, g, b] = updates[k];
+        const i = p * 4;
+        d[i] = r; d[i + 1] = g; d[i + 2] = b;
+      }
+    }
+    return d;
   }
 
   /* تقليم بكسل واحد من الحرف عشان ما يفضلش ريم فاتح حوالين القطعة */
@@ -693,17 +804,48 @@ window.STUDIO.bg = (function () {
     /* alpha من الـ mask: تقليم بسيط للحرف بعدين تنعيم */
     let alpha = new Uint8ClampedArray(w * h);
     for (let p = 0; p < w * h; p++) alpha[p] = visited[p] ? 0 : 255;
+    const fgQuick = (function () {
+      const rs = [], gs = [], bs = [];
+      for (let y = Math.floor(h * 0.25); y < h * 0.75; y += 3) {
+        for (let x = Math.floor(w * 0.25); x < w * 0.75; x += 3) {
+          const p = y * w + x;
+          if (alpha[p] < 200) continue;
+          const i = p * 4;
+          rs.push(d[i]); gs.push(d[i + 1]); bs.push(d[i + 2]);
+        }
+      }
+      if (!rs.length) return bg;
+      const med = (arr) => arr.slice().sort((a, b) => a - b)[Math.floor(arr.length / 2)];
+      return [med(rs), med(gs), med(bs)];
+    })();
+    alpha = clearBackgroundPockets(d, alpha, w, h, bg, fgQuick, tol);
     alpha = eatFringe(d, alpha, w, h, bg, tol);
+    alpha = eatWarmFringe(d, alpha, w, h, bg, fgQuick, tol);
     alpha = keepMainComponents(alpha, w, h);
     alpha = erode(alpha, w, h);
+    pullEdgeColour(d, alpha, w, h);
     const smooth = new Uint8ClampedArray(alpha);
-    for (let y = 1; y < h - 1; y++) {
-      for (let x = 1; x < w - 1; x++) {
-        const p = y * w + x;
-        const sum = alpha[p] * 4 + alpha[p - 1] + alpha[p + 1] + alpha[p - w] + alpha[p + w];
-        smooth[p] = sum / 8;
+    for (let pass = 0; pass < 2; pass++) {
+      const src = new Uint8ClampedArray(smooth);
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          const p = y * w + x;
+          smooth[p] = (src[p] * 4 + src[p - 1] + src[p + 1] + src[p - w] + src[p + w]) / 8;
+        }
       }
     }
+    /* إزالة تلوّن الحرف بلون الخلفية: البكسل النص شفاف لونه خليط بين القطعة والخلفية،
+       فبنرجّع لون القطعة الحقيقي بدل ما يفضل ريم رمادي حوالين القطعة */
+    for (let p = 0; p < w * h; p++) {
+      const a = smooth[p] / 255;
+      if (a <= 0.03 || a >= 0.97) continue;
+      const i = p * 4;
+      for (let ch = 0; ch < 3; ch++) {
+        const v = (d[i + ch] - (1 - a) * bg[ch]) / a;
+        d[i + ch] = Math.max(0, Math.min(255, Math.round(v)));
+      }
+    }
+
     for (let p = 0; p < w * h; p++) {
       d[p * 4 + 3] = smooth[p];
     }
@@ -842,12 +984,18 @@ window.STUDIO.compose = (function () {
     ctx.fillRect(0, 0, w, h);
   }
 
-  /* مقاس القطعة في الإطار: بتملأ الإطار بنسبة محترمة، وبتتحط في النص */
-  const FILL = { full: 0.8, half: 0.9, detail: 0.86, reels: 0.64 };
+  /* كل لقطة ليها مقاس وكادر مختلف عشان الأربعة يبانوا أربع لقطات مش صورة واحدة */
+  const VIEW = {
+    full:   { fill: 0.8,  maxW: 0.8,  zoom: null },
+    half:   { fill: 1.05, maxW: 1.0,  zoom: { w: 0.62, cy: 0.30 } },
+    detail: { fill: 1.6,  maxW: 1.4,  zoom: { w: 0.40, cy: 0.30 } },
+    reels:  { fill: 0.62, maxW: 0.72, zoom: null }
+  };
 
   function fitBox(cutout, w, h, shotId, squeeze) {
-    const factor = FILL[shotId] || 0.8;
-    const maxW = w * 0.8 * (squeeze || 1);
+    const view = VIEW[shotId] || VIEW.full;
+    const factor = view.fill;
+    const maxW = w * (view.maxW || 0.8) * (squeeze || 1);
     const maxH = h * factor;
     const scale = Math.min(maxW / cutout.width, maxH / cutout.height);
     const gw = cutout.width * scale;
@@ -919,15 +1067,22 @@ window.STUDIO.compose = (function () {
     drawBackdrop(ctx, w, h, opts.backdrop);
     const box = drawGarment(ctx, opts.cutout, w, h, shot.id, opts.angle || 0);
 
-    /* التفصيلة: بنزوّم على نص القطعة العلوي */
-    if (shot.id === 'detail') {
+    /* كادر مقرّب: نص الجسم بيكبّر على الصدر، والتفصيلة على اللوجو والخياطة */
+    const view = VIEW[shot.id] || VIEW.full;
+    if (view.zoom) {
       const zoom = document.createElement('canvas');
       zoom.width = w; zoom.height = h;
       const z = zoom.getContext('2d');
-      const srcW = Math.min(w, box.w * 0.55);
+      const srcW = w * view.zoom.w;
       const srcH = srcW * (h / w);
-      const sx = box.x + box.w / 2 - srcW / 2;
-      const sy = Math.max(0, box.y + box.h * 0.18 - srcH / 2);
+      const targetCy = shot.id === 'detail'
+        ? box.y + box.h * 0.33
+        : box.y + box.h * 0.34;
+      /* التفصيلة على صدر القطعة (ناحية اللوجو) مش على النص بالظبط */
+      const centreX = shot.id === 'detail' ? box.x + box.w * 0.60 : box.x + box.w / 2;
+      const sx = Math.max(0, Math.min(w - srcW, centreX - srcW / 2));
+      const sy = Math.max(0, Math.min(h - srcH, targetCy - srcH / 2));
+      z.imageSmoothingQuality = 'high';
       z.drawImage(c, sx, sy, srcW, srcH, 0, 0, w, h);
       ctx.drawImage(zoom, 0, 0);
     }
@@ -1140,7 +1295,7 @@ window.STUDIO.gen = (function () {
     cutout: null,        // canvas
     cutoutUrl: '',
     color: null,
-    tolerance: 40,
+    tolerance: 62,
     model: { gender: 'male', height: 1, skin: 'wheat', hair: 'short', pose: 'stand' },
     backdrop: 'white',
     set: null,           // { shots:[{shot,canvas}], mode }
